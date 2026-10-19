@@ -9,27 +9,16 @@ import 'package:package_info_plus/package_info_plus.dart';
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
-  Future<Widget> buildAppVersion() async {
+  Future<String> buildAppVersion() async {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    return SizedBox(
-      height: 60,
-      child: Center(
-        child: Text(
-          "版本号: ${packageInfo.version}",
-          style: const TextStyle(
-            color: Colors.black38,
-          ),
-        ),
-      ),
-    );
+    return packageInfo.version;
   }
 
   @override
   Widget build(BuildContext context) {
-    buildAppVersion();
     return Scaffold(
       appBar: AppBar(
-        title: const Text("哔哔音乐"),
+        title: const Text("哔哔音乐 - 笑死版"),
         centerTitle: true,
       ),
       floatingActionButton: const PlayerView(),
@@ -56,9 +45,7 @@ class HomeView extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (BuildContext context) {
-                      return const OpenMusicOrderListView();
-                    },
+                    builder: (context) => const OpenMusicOrderListView()
                   ),
                 );
               },
@@ -110,7 +97,17 @@ class HomeView extends StatelessWidget {
                 } else if (snapshot.hasError) {
                   return Text('Error: ${snapshot.error}');
                 } else {
-                  return snapshot.data!;
+                  return SizedBox(
+                    height: 60,
+                    child: Center(
+                      child: Text(
+                        "版本号: ${snapshot.data}",
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  );
                 }
               },
             ),
@@ -150,7 +147,10 @@ class _ItemCard extends StatelessWidget {
               const EdgeInsets.only(top: 30, bottom: 30, left: 20, right: 20),
           child: Row(
             children: [
-              Icon(icon),
+              Icon(
+                icon, 
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(width: 15),
               Text(
                 title,

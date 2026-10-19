@@ -9,7 +9,7 @@ class PlayerView extends StatelessWidget {
   const PlayerView({super.key});
   @override
   Widget build(BuildContext context) {
-    Color primaryColor = Theme.of(context).primaryColor;
+    final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: () {
         showPlayerCard(context);
@@ -20,8 +20,8 @@ class PlayerView extends StatelessWidget {
         padding: const EdgeInsets.only(left: 15, right: 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          color: Theme.of(context).secondaryHeaderColor,
-          border: Border.all(color: primaryColor, width: .5),
+          color: colorScheme.secondaryContainer,
+          border: Border.all(color: colorScheme.primary, width: .5),
         ),
         child: const Flex(
           direction: Axis.horizontal,

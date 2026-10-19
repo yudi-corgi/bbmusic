@@ -351,7 +351,7 @@ class _SearchFormState extends State<_SearchForm> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
         border: Border.all(
-          color: Colors.grey,
+          color: Theme.of(context).colorScheme.outline,
         ),
       ),
       child: Row(

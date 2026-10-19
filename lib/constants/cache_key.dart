@@ -1,4 +1,11 @@
 class CacheKey {
+
+  /// 主题种子色
+  static String themeSeedColor = 'theme_seed_color';
+
+  /// 深浅模式
+  static String themeMode = 'theme_mode';
+
   /// 歌单广场
   static String openMusicOrderUrls = 'open_music_order_urls';
 

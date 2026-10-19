@@ -5,6 +5,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/setting/theme/model.dart';
 import 'package:bbmusic/utils/update_version.dart';
 import 'package:bbmusic/utils/window_manage.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -19,16 +20,6 @@ import 'package:provider/provider.dart';
 final botToastBuilder = BotToastInit();
 // 主题
 const primaryColor = Color.fromRGBO(103, 58, 183, 1);
-
-ThemeData theme = ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: Colors.white,
-    primary: primaryColor,
-    brightness: Brightness.light,
-  ),
-  primaryColor: primaryColor,
-);
 
 final _playerHandler = AudioPlayerHandler();
 
@@ -52,42 +43,104 @@ void main() async {
       androidNotificationOngoing: true,
     ),
   );
-  runApp(
-    MultiProvider(
+
+  // 先获取主题色
+  final themeModel = ThemeModel();
+  await themeModel.load();
+
+  runApp(App(playerService: playerService, themeModel: themeModel));
+
+  // 延迟一秒检查版本号
+  Timer(const Duration(seconds: 1), () {
+    updateAppVersion();
+  });
+}
+
+class App extends StatelessWidget {
+
+  final AudioHandler playerService;
+  final ThemeModel themeModel;
+
+  const App({super.key, required this.playerService, required this.themeModel});
+
+  @override
+  Widget build(BuildContext context) {
+    
+    return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (context) => PlayerModel()),
+        // 由于父层已传递,这里直接赋值即可,无需构造
+        ChangeNotifierProvider.value(value: themeModel),
+        ChangeNotifierProvider(
+          lazy: false,
+          // 直接初始化播放器
+          create: (context) => PlayerModel()..init(playerHandler: _playerHandler, playerService: playerService)),
         ChangeNotifierProvider(create: (context) => OpenMusicOrderModel()),
         ChangeNotifierProvider(
-            create: (context) => MusicOrderOriginSettingModel()),
+          lazy: false, 
+          // 直接初始化歌单源与歌单
+          create: (context) => MusicOrderOriginSettingModel()..init()), 
         ChangeNotifierProvider(create: (context) => DownloadModel()),
       ],
-      child: MaterialApp(
-        title: '哔哔音乐',
-        theme: theme,
-        home: const HomeView(),
-        navigatorObservers: [BotToastNavigatorObserver()],
-        builder: (context, child) {
-          // 初始化播放器
-          Provider.of<PlayerModel>(context, listen: false).init(
-            playerHandler: _playerHandler,
-            playerService: playerService,
+      child: Consumer<ThemeModel> (
+        builder: (context, themeModel, _) {
+          return MaterialApp(
+            title: '哔哔音乐',
+            theme: _buildTheme(themeModel.seedColor, Brightness.light),
+            darkTheme: _buildTheme(themeModel.seedColor, Brightness.dark),
+            themeMode: themeModel.themeMode,
+            themeAnimationStyle: AnimationStyle.noAnimation,
+            home: const HomeView(),
+            navigatorObservers: [BotToastNavigatorObserver()],
+            builder: (context, child) {
+              // 消息提示框的默认配置
+              BotToast.defaultOption.text.duration = const Duration(seconds: 10);
+              BotToast.defaultOption.text.textStyle = TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).cardColor,
+              );
+              
+              return botToastBuilder(context, child);
+            },
           );
-          // 初始化歌单源与歌单
-          Provider.of<MusicOrderOriginSettingModel>(context, listen: false)
-              .init();
-          // 消息提示框的默认配置
-          BotToast.defaultOption.text.duration = const Duration(seconds: 10);
-          BotToast.defaultOption.text.textStyle = TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).cardColor,
-          );
-          child = botToastBuilder(context, child);
-          Timer(Duration(seconds: 1), () {
-            updateAppVersion();
-          });
-          return child;
         },
-      ),
-    ),
+      )
+    );
+  }
+}
+
+// 构建主题
+ThemeData _buildTheme(Color seedColor, Brightness brightness) {
+
+  final colorScheme = buildColorScheme(seedColor, brightness,);
+  
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: colorScheme,
+    primaryColor: colorScheme.primary,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        // 页面简单,不需要截图来进行动画播放
+        // 避免主题色切换因为截图效果导致返回首页后会闪烁一下旧主题
+        // TargetPlatform.windows: ZoomPageTransitionsBuilder(allowSnapshotting: false),
+        // 页面复杂时,可以通过切换为 IOS 的右侧平移滑入的效果,这种不需要截图,就不会有上述问题
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+
+        // 下述平台之所以重复写,是因为 builders 不会只是替换修改的平台
+        // 而是直接将传递的 builders 直接替换原有的映射表(page_transactions_theme.dart#_defaultBuilders)
+        // 而没有传递的平台,默认都会变成 ZoomPageTransitionsBuilder
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: ZoomPageTransitionsBuilder(allowSnapshotting: false),
+      } 
+    )
+  );
+}
+
+ColorScheme buildColorScheme(Color seedColor, Brightness brightness) {
+  return ColorScheme.fromSeed(
+    seedColor: seedColor, 
+    brightness: brightness, 
+    dynamicSchemeVariant: DynamicSchemeVariant.fidelity
   );
 }

@@ -30,11 +30,12 @@ class _OpenMusicOrderListViewState extends State<OpenMusicOrderListView> {
     }
   }
 
-  final refreshIcon = const Icon(
-    Icons.refresh,
-    color: Colors.white,
-    size: 30,
-  );
+  // 挪到 build 中构建以便使用主题色
+  // final refreshIcon = const Icon(
+  //   Icons.refresh,
+  //   color: Colors.white,
+  //   size: 30,
+  // );
 
   // 设置按钮
   Widget builderSettingButton() {
@@ -92,6 +93,14 @@ class _OpenMusicOrderListViewState extends State<OpenMusicOrderListView> {
   Widget build(BuildContext context) {
     return Consumer<OpenMusicOrderModel>(
       builder: (context, store, child) {
+
+        final colorScheme = Theme.of(context).colorScheme;
+        final refreshIcon = Icon(
+          Icons.refresh,
+          color: colorScheme.onPrimary,
+          size: 30,
+        );
+
         return Scaffold(
           appBar: AppBar(
             title: const Text("歌单广场"),
@@ -100,7 +109,7 @@ class _OpenMusicOrderListViewState extends State<OpenMusicOrderListView> {
             ],
           ),
           floatingActionButton: FloatingActionButton(
-            backgroundColor: Theme.of(context).primaryColor,
+            backgroundColor: colorScheme.primary,
             onPressed: () {
               store.reload();
             },
