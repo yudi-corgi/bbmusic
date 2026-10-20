@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:bbmusic/components/sheet/bottom_sheet.dart';
 import 'package:bbmusic/constants/cache_key.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
+import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/components/text_tags/tags.dart';
 import 'package:bbmusic/modules/music_order/detail.dart';
@@ -55,22 +57,35 @@ class _SearchViewState extends State<SearchView> {
       _loading = true;
     });
 
-    // 发送请求
-    service.search(p).then((value) {
+    try {
+      var value = await service.search(p);
+
+      // 若当前组件已不再组件树上，则直接返回
+      if (!mounted) return;
+
       updateSearchHistory(keyword);
       setState(() {
-        if (clean) {
-          _searchItemList.clear();
-        }
+        if (clean) _searchItemList.clear();
         _searchItemList.addAll(value.data);
         _current = page;      // 更新当前页码
-        _loading = false;     // 请求结束，恢复加载状态
         _hasMore = value.current * value.pageSize < value.total;  // 若页码 * 页数 < 总量，说明还有数据可请求
       });
+
       // 等这一帧布局完成后，再检查内容是否填满了屏幕
-      // 本质就是在下一帧
+      // 本质就是在下一帧完成后执行回调函数
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkLoadMore());
-    });
+    } on DioException {
+      // 此处无需处理，因为 DIO 拦截器已经弹窗提示异常了
+    } catch (e) {
+      if (!mounted) return;
+      BotToast.showText(text: "搜索失败，请稍后重试");
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;     // 请求结束，恢复加载状态
+        });
+      }
+    }
   }
 
   // 检查是否加载下一页，同时解决边界问题：当搜索结果不足一屏时，主动触发一次滚动事件去查询下一页数据来填充页面内容
@@ -171,8 +186,9 @@ class _SearchViewState extends State<SearchView> {
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
+    _scrollController.dispose();
     _keywordController.dispose();
-    _focusNode.unfocus();
     _focusNode.dispose();
     super.dispose();
   }
