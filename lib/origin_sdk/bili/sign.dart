@@ -72,8 +72,7 @@ String getMixinKey(String orig) {
   return mixinKeyEncTab.map((n) => orig[n]).join('').substring(0, 32);
 }
 
-Map<String, dynamic> encWbi(
-    Map<String, dynamic> params, String imgKey, String subKey) {
+Map<String, dynamic> encWbi(Map<String, dynamic> params, String imgKey, String subKey) {
   String mixinKey = getMixinKey(imgKey + subKey);
   int currentTime = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   RegExp chrFilter = RegExp(r"[!'()*]");

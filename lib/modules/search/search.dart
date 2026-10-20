@@ -26,7 +26,8 @@ class _SearchViewState extends State<SearchView> {
   final _keywordController = TextEditingController(text: "");
   final _focusNode = FocusNode();
   int _current = 1;
-  bool _loading = false;
+  bool _loading = false;   // 是否在加载中
+  bool _hasMore = true;    // 是否有下一页
   final List<SearchItem> _searchItemList = [];
   List<String> _searchHistory = [];
   List<SearchSuggestItem> _searchSuggest = [];
@@ -42,10 +43,19 @@ class _SearchViewState extends State<SearchView> {
       return;
     }
 
-    final p = SearchParams(keyword: keyword, page: _current);
+    // 非重新搜索、且正在加载中或没有更多数据，则直接返回
+    if (!clean && (_loading || !_hasMore)) return;
+
+    // 若需要清空已搜索到的记录，说明搜索关键词发生变化，需要从第一页开始新查询
+    final page = clean ? 1 : _current + 1;
+    final p = SearchParams(keyword: keyword, page: page);
+
+    // 刷新 UI，并设置当前正在加载中
     setState(() {
       _loading = true;
     });
+
+    // 发送请求
     service.search(p).then((value) {
       updateSearchHistory(keyword);
       setState(() {
@@ -53,9 +63,23 @@ class _SearchViewState extends State<SearchView> {
           _searchItemList.clear();
         }
         _searchItemList.addAll(value.data);
-        _loading = true;
+        _current = page;      // 更新当前页码
+        _loading = false;     // 请求结束，恢复加载状态
+        _hasMore = value.current * value.pageSize < value.total;  // 若页码 * 页数 < 总量，说明还有数据可请求
       });
+      // 等这一帧布局完成后，再检查内容是否填满了屏幕
+      // 本质就是在下一帧
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkLoadMore());
     });
+  }
+
+  // 检查是否加载下一页，同时解决边界问题：当搜索结果不足一屏时，主动触发一次滚动事件去查询下一页数据来填充页面内容
+  void _checkLoadMore() {
+    if (!_scrollController.hasClients) return;  // ListView 还没显示出来时，没有滚动位置可以读取
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200) {
+      _searchHandler(false);
+    }
   }
 
   // 单个歌曲点击
@@ -108,13 +132,10 @@ class _SearchViewState extends State<SearchView> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(() {
-      if (_scrollController.position.pixels ==
-          _scrollController.position.maxScrollExtent) {
-        _current += 1;
-        _searchHandler(false);
-      }
-    });
+
+    // 添加滚动监听器
+    _scrollController.addListener(_checkLoadMore);
+
     getSearchHistory();
     // 输入框选中
     _focusNode.requestFocus();
@@ -249,7 +270,7 @@ class _SearchViewState extends State<SearchView> {
           return SizedBox(
             height: 40,
             child: Center(
-              child: _loading ? const Text("加载中") : const Text("到底了"),
+              child: _loading ? const Text("加载中") : _hasMore ? const SizedBox() : const Text("到底了"),
             ),
           );
         }

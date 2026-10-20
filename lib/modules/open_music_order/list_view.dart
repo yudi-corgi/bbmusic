@@ -3,6 +3,7 @@ import 'package:bbmusic/modules/music_order/detail.dart';
 import 'package:bbmusic/modules/open_music_order/config_view.dart';
 import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
+import 'package:bbmusic/utils/utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -57,10 +58,13 @@ class _OpenMusicOrderListViewState extends State<OpenMusicOrderListView> {
       borderRadius: BorderRadius.circular(4),
       child: item.cover != null && item.cover!.isNotEmpty
           ? CachedNetworkImage(
-              imageUrl: item.cover!,
+              imageUrl: thumbUrl(item.cover!),
               width: double.infinity,
               height: double.infinity,
               fit: BoxFit.cover,
+              errorWidget: (context, url, error) => Container(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              ),
             )
           : Container(
               width: double.infinity,
