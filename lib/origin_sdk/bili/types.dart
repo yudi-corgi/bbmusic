@@ -47,18 +47,24 @@ class BiliSearchResponse extends SearchResponse {
     required super.data,
   });
   factory BiliSearchResponse.fromJson(Map<String, dynamic> json) {
-    var result = json['data']['result'].toList();
-    List<BiliSearchItem> data = [];
+
+    var data = json['data'];
+    if (data['v_voucher'] != null) {
+       throw Exception('触发了风控，请稍后再试');
+    }
+    
+    var result = data['result'].toList();
+    List<BiliSearchItem> itemList = [];
     for (var j in result) {
       if (j['type'] != 'ketang') {
-        data.add(BiliSearchItem.fromJson(j));
+        itemList.add(BiliSearchItem.fromJson(j));
       }
     }
     return BiliSearchResponse(
-      current: json['data']['page'],
-      total: json['data']['numResults'],
-      pageSize: json['data']['pagesize'],
-      data: data,
+      current: data['page'],
+      total: data['numResults'],
+      pageSize: data['pagesize'],
+      data: itemList,
     );
   }
 }

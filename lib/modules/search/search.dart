@@ -30,7 +30,8 @@ class _SearchViewState extends State<SearchView> {
   int _current = 1;
   bool _loading = false;   // 是否在加载中
   bool _hasMore = true;    // 是否有下一页
-  final List<SearchItem> _searchItemList = [];
+  String? _openingId;      // 记录当前正在加载的搜索结果（歌曲）ID
+  final List<SearchItem> _searchItemList = [];  // 搜索结果
   List<String> _searchHistory = [];
   List<SearchSuggestItem> _searchSuggest = [];
 
@@ -156,6 +157,7 @@ class _SearchViewState extends State<SearchView> {
     _focusNode.requestFocus();
   }
 
+  // 获取搜索历史
   getSearchHistory() async {
     final list = await getSearchHistoryData();
 
@@ -164,6 +166,7 @@ class _SearchViewState extends State<SearchView> {
     });
   }
 
+  // 更新搜索历史
   updateSearchHistory(String keyword, {bool isDelete = false}) async {
     final localStorage = await SharedPreferences.getInstance();
     final list = localStorage.getStringList(CacheKey.searchHistory) ?? [];
@@ -206,50 +209,50 @@ class _SearchViewState extends State<SearchView> {
     });
   }
 
+  // 构建搜索历史
   Widget buildSearchHistory() {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.only(left: 10, right: 10),
-        width: double.infinity,
-        child: Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: _searchHistory.map((keyword) {
-            return InkWell(
-              borderRadius: const BorderRadius.all(Radius.circular(4)),
-              onTap: () {
-                _keywordController.text = keyword;
-                _searchHandler(true);
-              },
-              onLongPress: () {
-                openBottomSheet(
-                  context,
-                  [
-                    SheetItem(
-                      title: const Text("删除"),
-                      onPressed: () {
-                        updateSearchHistory(keyword, isDelete: true);
-                      },
-                    ),
-                  ],
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.only(
-                  top: 6,
-                  bottom: 6,
-                  left: 12,
-                  right: 12,
-                ),
-                child: Text(keyword),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 10,
+        children: _searchHistory.map((keyword) {
+          return InkWell(
+            borderRadius: const BorderRadius.all(Radius.circular(4)),
+            onTap: () {
+              _keywordController.text = keyword;
+              _searchHandler(true);
+            },
+            onLongPress: () {
+              openBottomSheet(
+                context,
+                [
+                  SheetItem(
+                    title: const Text("删除"),
+                    onPressed: () {
+                      updateSearchHistory(keyword, isDelete: true);
+                    },
+                  ),
+                ],
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.only(
+                top: 6,
+                bottom: 6,
+                left: 12,
+                right: 12,
               ),
-            );
-          }).toList(),
-        ),
+              child: Text(keyword),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
 
+  // 构建搜索建议
   Widget buildSearchSuggest() {
     return ListView(
       children: _searchSuggest.map((item) {
@@ -267,13 +270,15 @@ class _SearchViewState extends State<SearchView> {
   }
 
   Widget buildBody(BuildContext context) {
+
     if (_focusNode.hasFocus && _searchSuggest.isNotEmpty) {
       return buildSearchSuggest();
     }
+
     if (_searchItemList.isEmpty) {
       return buildSearchHistory();
     }
-    var navigator = Navigator.of(context);
+
     return ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.only(bottom: 100),
@@ -314,31 +319,57 @@ class _SearchViewState extends State<SearchView> {
             maxLines: 1,
           ),
           subtitle: TextTags(tags: tags),
-          onTap: () async {
-            final detail = await service.searchDetail(item.id);
-            if (detail.type == SearchType.order) {
-              // 歌单
-              navigator.push(
-                MaterialPageRoute(
-                  builder: (context) => MusicOrderDetail(
-                    data: MusicOrderItem(
-                      id: detail.id,
-                      cover: detail.cover,
-                      name: detail.name,
-                      author: detail.author,
-                      desc: "",
-                      musicList: detail.musicList ?? [],
-                    ),
-                  ),
-                ),
-              );
-            } else {
-              _onMusicClickHandler(detail);
-            }
-          },
+          trailing: _openingId == item.id 
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) 
+              : null,
+          onTap: () => _onItemTap(item),
         );
       },
     );
+  }
+
+  // 点击搜索结果 - 歌曲
+  Future<void> _onItemTap(SearchItem item) async {
+
+    // 不为空，说明已经有一条歌曲在加载中，忽略其它点击
+    if (_openingId != null) {
+      return; 
+    }
+
+    // 保存点击的歌曲 ID
+    setState(() => _openingId = item.id);
+
+    try {
+      final detail = await service.searchDetail(item.id);
+      if (!mounted) return;
+
+      // 歌单，则打开歌曲列表页
+      if (detail.type == SearchType.order) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => MusicOrderDetail(
+              data: MusicOrderItem(
+                id: detail.id,
+                cover: detail.cover,
+                name: detail.name,
+                author: detail.author,
+                desc: "",
+                musicList: detail.musicList ?? [],
+              ),
+            ),
+          ),
+        );
+      } else {
+        _onMusicClickHandler(detail);
+      }
+    } on DioException {
+      // 网络错误：DIO 拦截器已提示，此处不重复处理
+    } catch (e) {
+      if (!mounted) return;
+      BotToast.showText(text: "获取详情失败，请稍后重试");
+    } finally {
+      if (mounted) setState(() => _openingId = null);
+    }
   }
 
   @override

@@ -25,7 +25,7 @@ class BiliClient implements OriginService {
   SpiData? spiData;
 
   BiliClient() {
-    dio.options.headers["UserAgent"] = _userAgent;
+    dio.options.headers["User-Agent"] = _userAgent;
     dio.options.headers["Referer"] = "https://www.bilibili.com/";
     dio.interceptors.add(
       InterceptorsWrapper(
