@@ -31,13 +31,13 @@ class BiliClient implements OriginService {
       InterceptorsWrapper(
         onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
           if (spiData?.b4 != null && spiData?.b3 != null) {
-            final cookie = "buvid4=${spiData!.b4}; buvid3=${spiData!.b3};";
+            final cookie = "buvid4=${spiData!.b4}; buvid3=${spiData!.b3}";
             options.headers["cookie"] = cookie;
           }
           return handler.next(options);
         },
         onError: (DioException error, ErrorInterceptorHandler handler) {
-          BotToast.showText(text: '请求失败: $error');
+          BotToast.showText(text: '请求失败（${error.response?.statusCode ?? '网络错误'}）');
           return handler.next(error);
         },
       ),

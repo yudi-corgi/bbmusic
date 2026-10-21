@@ -72,6 +72,9 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
   }
 
   _moreHandler(BuildContext context, MusicItem item) {
+
+    final colorScheme = Theme.of(context).colorScheme;
+
     openBottomSheet(context, [
       SheetItem(
         title: Text(
@@ -85,18 +88,21 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
       ),
       SheetItem(
         title: const Text('播放'),
+        icon: Icon(Icons.music_note, color: colorScheme.primary),
         onPressed: () {
           Provider.of<PlayerModel>(context, listen: false).play(music: item);
         },
       ),
       SheetItem(
         title: const Text('添加到歌单'),
+        icon: Icon(Icons.favorite_border, color: colorScheme.primary),
         onPressed: () {
           collectToMusicOrder(context, [item], musicOrder: musicOrder);
         },
       ),
       SheetItem(
         title: const Text('编辑'),
+        icon: Icon(Icons.drive_file_rename_outline, color: colorScheme.primary),
         onPressed: () {
           _formItemHandler(item);
         },
@@ -104,6 +110,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
       ),
       SheetItem(
         title: const Text('从歌单中移除'),
+        icon: Icon(Icons.delete_outline, color: colorScheme.primary),
         onPressed: () async {
           await widget.umoService!.deleteMusic(musicOrder.id, [item]);
           setState(() {
@@ -119,6 +126,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
       ),
       SheetItem(
         title: const Text('添加到播放列表'),
+        icon: Icon(Icons.playlist_add, color: colorScheme.primary),
         onPressed: () {
           Provider.of<PlayerModel>(context, listen: false)
               .addPlayerList([item]);
@@ -126,6 +134,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
       ),
       SheetItem(
         title: const Text('下载'),
+        icon: Icon(Icons.download, color: colorScheme.primary),
         onPressed: () {
           Provider.of<DownloadModel>(context, listen: false).download([item]);
         },

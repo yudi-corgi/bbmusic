@@ -95,6 +95,8 @@ class PlayerList extends StatelessWidget {
 void showItemSheet(BuildContext context, MusicItem data) {
   final playerModel = Provider.of<PlayerModel>(context, listen: false);
   final downloadModel = Provider.of<DownloadModel>(context, listen: false);
+  final colorScheme = Theme.of(context).colorScheme;
+
   openBottomSheet(context, [
     SheetItem(
       title: Text(
@@ -108,24 +110,28 @@ void showItemSheet(BuildContext context, MusicItem data) {
     ),
     SheetItem(
       title: const Text('播放'),
+      icon: Icon(Icons.music_note, color: colorScheme.primary),
       onPressed: () {
         playerModel.play(music: data);
       },
     ),
     SheetItem(
       title: const Text('添加到歌单'),
+      icon: Icon(Icons.favorite_border, color: colorScheme.primary),
       onPressed: () {
         collectToMusicOrder(context, [data]);
       },
     ),
     SheetItem(
       title: const Text('在播放列表中移除'),
+      icon: Icon(Icons.playlist_remove, color: colorScheme.primary),
       onPressed: () {
         playerModel.removePlayerList([data]);
       },
     ),
     SheetItem(
       title: const Text('下载'),
+      icon: Icon(Icons.download, color: colorScheme.primary),
       onPressed: () {
         downloadModel.download([data]);
       },

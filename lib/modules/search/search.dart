@@ -101,6 +101,8 @@ class _SearchViewState extends State<SearchView> {
   // 单个歌曲点击
   void _onMusicClickHandler(SearchItem detail) {
     final player = Provider.of<PlayerModel>(context, listen: false);
+    final colorScheme = Theme.of(context).colorScheme;
+
     final music = MusicItem(
       id: detail.id,
       cover: detail.cover,
@@ -122,22 +124,26 @@ class _SearchViewState extends State<SearchView> {
       ),
       SheetItem(
         title: const Text('播放'),
+        icon: Icon(Icons.music_note, color: colorScheme.primary),
         onPressed: () {
           player.play(music: music);
         },
       ),
       SheetItem(
         title: const Text('下载'),
+        icon: Icon(Icons.download, color: colorScheme.primary),
         onPressed: () {},
       ),
       SheetItem(
         title: const Text('添加到歌单'),
+        icon: Icon(Icons.favorite_border, color: colorScheme.primary),
         onPressed: () {
           collectToMusicOrder(context, [music]);
         },
       ),
       SheetItem(
         title: const Text('添加到播放列表'),
+        icon: Icon(Icons.playlist_add, color: colorScheme.primary),
         onPressed: () {
           player.addPlayerList([music]);
         },
@@ -214,7 +220,6 @@ class _SearchViewState extends State<SearchView> {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Wrap(
-        alignment: WrapAlignment.center,
         spacing: 10,
         runSpacing: 10,
         children: _searchHistory.map((keyword) {
