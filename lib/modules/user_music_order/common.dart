@@ -5,6 +5,8 @@ abstract class UserMusicOrderOrigin {
   String get name => '';
   String get cname => '';
   IconData? get icon => null;
+  /// 是否为远程歌单源：远程源需要网络请求，会显示加载状态和刷新按钮
+  bool get isRemote;
 
   /// 初始化歌单源的配置信息
   Widget? configBuild({
@@ -44,4 +46,19 @@ abstract class UserMusicOrderOrigin {
   /// 移除歌曲
   /// id: 歌单id
   Future<void> deleteMusic(String id, List<MusicItem> musics);
+
+  /// 检查配置是否有效：有效返回 null，无效返回可以展示给用户的错误信息
+  String? checkConfig();
+
+}
+
+// 歌单源异常
+class OriginException implements Exception {
+
+  final String message;
+  const OriginException(this.message);
+
+  @override
+  String toString() => message;
+
 }

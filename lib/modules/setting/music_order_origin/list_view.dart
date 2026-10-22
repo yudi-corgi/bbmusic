@@ -3,6 +3,7 @@ import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
 import 'package:bbmusic/modules/user_music_order/common.dart';
 import 'package:bbmusic/modules/user_music_order/local/constants.dart';
 import 'package:bbmusic/modules/user_music_order/user_music_order.dart';
+import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -121,7 +122,17 @@ class _ConfigViewState extends State<ConfigView> {
     }
   }
 
-  _saveHandler() async {}
+  _saveHandler() async {
+    // 获取歌单源
+    final service = originInfo;
+    await service.initConfig(_config);
+    final error = service.checkConfig();
+    if (error != null) {
+      BotToast.showText(text: error);
+      return false;
+    }
+    return true;
+  }
 
   _updateConfig(Map<String, dynamic> config) {
     _config = config;
@@ -158,7 +169,8 @@ class _ConfigViewState extends State<ConfigView> {
         padding: const EdgeInsets.all(20),
         child: FilledButton(
           onPressed: () async {
-            await _saveHandler();
+            // 校验配置
+            if (!await _saveHandler()) return;
             if (context.mounted) {
               final store = Provider.of<MusicOrderOriginSettingModel>(
                 context,

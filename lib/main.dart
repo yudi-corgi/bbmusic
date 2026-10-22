@@ -92,11 +92,14 @@ class App extends StatelessWidget {
             home: const HomeView(),
             navigatorObservers: [BotToastNavigatorObserver()],
             builder: (context, child) {
+
+              final colorScheme = Theme.of(context).colorScheme;
               // 消息提示框的默认配置
-              BotToast.defaultOption.text.duration = const Duration(seconds: 10);
+              BotToast.defaultOption.text.duration = const Duration(seconds: 5);
+              BotToast.defaultOption.text.contentColor = colorScheme.inverseSurface;
               BotToast.defaultOption.text.textStyle = TextStyle(
                 fontSize: 12,
-                color: Theme.of(context).cardColor,
+                color: colorScheme.onInverseSurface,
               );
               
               return botToastBuilder(context, child);

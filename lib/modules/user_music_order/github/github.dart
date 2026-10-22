@@ -24,6 +24,8 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
   final String cname = GithubOriginConst.cname;
   @override
   final IconData icon = BBIcons.github;
+  @override
+  bool get isRemote => true;
 
   Function? listenChange;
   String repoUrl = '';
@@ -32,7 +34,12 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
   String filepath = '';
 
   Uri get _path {
-    RepoInfo r = RepoInfo.format(repoUrl);
+    RepoInfo? r = RepoInfo.format(repoUrl);
+
+    if (r == null) {
+      throw const OriginException("仓库地址格式不正确，示例：https://github.com/用户名/仓库名");
+    }
+
     return Uri.parse(
       'https://api.github.com/repos/${r.owner}/${r.repo}/contents/$filepath',
     );
@@ -47,24 +54,27 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
     return opt;
   }
 
+  // 歌单源获取异常转化
+  OriginException _toOriginException(DioException e) {
+    return switch(e.response?.statusCode) {
+      401 => const OriginException('Token 无效或已过期'),
+      403 => const OriginException('Token 没有访问该仓库的权限'),
+      404 => const OriginException('仓库、分支或文件路径不存在'),
+      null => const OriginException('网络连接失败，请检查网络'),
+      final code => OriginException('GitHub 请求失败（$code）'),
+    };
+  }
+
   // 判断文件是否存在，不存在则创建
   _initFile() async {
     try {
       await dio.get(_path.toString(), queryParameters: {'ref': branch});
-    } catch (e) {
-      if (e is DioException) {
-        if ((e).response?.statusCode == 404) {
-          // 没有则文件创建
-          try {
-            await _update([], '创建歌单文件', '');
-          } catch (e) {
-            BotToast.showText(text: "创建文件失败");
-            return Future.error(e);
-          }
-        }
+    } on DioException catch (e) {
+      // 只有「文件不存在」才自动创建，其他错误直接抛出
+      if (e.response?.statusCode != 404) {
+        throw _toOriginException(e);
       }
-
-      return Future.error(e);
+      await _update([], '创建歌单文件', '');   // 创建失败时，_update 会抛出 OriginException
     }
   }
 
@@ -75,10 +85,8 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       response = await dio.get(_path.toString(), queryParameters: query);
       final res = GithubFile.fromJson(response.data);
       return res;
-    } catch (e) {
-      final msg = '$cname歌单获取失败';
-      BotToast.showText(text: msg);
-      return Future.error(msg);
+    } on DioException catch (e) {
+      throw _toOriginException(e);
     }
   }
 
@@ -91,12 +99,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
   }
 
   @override
-  bool canUse() {
-    return repoUrl.isNotEmpty &&
-        token.isNotEmpty &&
-        branch.isNotEmpty &&
-        filepath.isNotEmpty;
-  }
+  bool canUse() => checkConfig() == null;
 
   @override
   Future<void> initConfig(config) async {
@@ -116,6 +119,9 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       await _initFile();
       final res = await _loadData();
       return res.content;
+    } on OriginException catch (e) {
+      BotToast.showText(text: e.message);
+      return [];
     } catch (e) {
       BotToast.showText(text: "获取歌单列表失败");
       return [];
@@ -142,8 +148,8 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
         _path.toString(),
         data: body,
       );
-    } catch (e) {
-      return Future.error('编辑歌单失败');
+    } on DioException catch (e) {
+      throw _toOriginException(e);
     }
   }
 
@@ -176,11 +182,11 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
     final res = await _loadData();
     final list = res.content;
     final index = list.indexWhere((e) => e.id == data.id);
-    final current = list[index];
     // 判断歌单是否已存在
     if (index < 0) {
       return Future.error('歌单不存在');
     }
+    final current = list[index];
 
     // 替换 list 指定位置的值
     list[index] = MusicOrderItem(
@@ -310,6 +316,18 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
 
     return _update(list, '为歌单${current.name}($current.id)删除歌曲', res.sha);
   }
+
+  @override
+  String? checkConfig() {
+    if (repoUrl.isEmpty) return '请填写仓库地址';
+    if (RepoInfo.format(repoUrl) == null) {
+      return '仓库地址格式不正确，示例：https://github.com/用户名/仓库名';
+    }
+    if (token.isEmpty) return '请填写 Token';
+    if (branch.isEmpty) return '请填写分支名称，例如 main';
+    if (filepath.isEmpty) return '请填写文件路径，例如 music_order.json';
+    return null;
+  }
 }
 
 class RepoInfo {
@@ -318,11 +336,16 @@ class RepoInfo {
 
   const RepoInfo({required this.owner, required this.repo});
 
-  factory RepoInfo.format(String url) {
-    List<String> s = url.split('/');
-    return RepoInfo(
-      owner: s[3],
-      repo: url.endsWith('.git') ? s[4].replaceAll('.git', '') : s[4],
-    );
+  static RepoInfo? format(String url) {
+
+    var uri = Uri.tryParse(url.trim());
+
+    // 检查 url 格式：https://github.com/用户名/仓库名
+    if (uri == null || uri.host != "github.com" || uri.pathSegments.length < 2) {
+      return null;
+    }
+
+    final repo = uri.pathSegments[1].replaceAll(".git", "");
+    return RepoInfo(owner: uri.pathSegments[0], repo: repo);
   }
 }

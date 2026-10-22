@@ -1,4 +1,5 @@
 import 'package:bbmusic/modules/music_order/edit_order.dart';
+import 'package:bbmusic/modules/setting/music_order_origin/list_view.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -84,13 +85,16 @@ class _MusicOrderListItemView extends StatefulWidget {
 }
 
 class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
-  get _canUse => widget.umo.service.canUse();
+  bool get _canUse => widget.umo.service.canUse();
 
-  static const _loading = Center(
-    child: SizedBox(
-      width: 40,
-      height: 40,
-      child: CircularProgressIndicator(),
+  static const _loading = SizedBox(
+    height: 60,
+    child: Center(
+      child: SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
     ),
   );
 
@@ -194,87 +198,41 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
 
   Widget _emptyBuild() {
     return _cardBuild([
-      const Text('歌单源目前无法使用,请先完善配置'),
-      // const SizedBox(height: 20),
-      // TextButton(
-      //   onPressed: () {
-      //     // final settingWidget = widget.umo.service.configBuild();
-      //     // if (settingWidget != null) {
-      //     //   Navigator.of(context).push(
-      //     //     MaterialPageRoute(
-      //     //       builder: (context) {
-      //     //         return settingWidget;
-      //     //       },
-      //     //     ),
-      //     //   );
-      //     // }
-      //   },
-      //   child: const Text('完善配置'),
-      // )
+      const Text('歌单源还没有配置完成'),
+      const SizedBox(width: 12),
+      TextButton(
+        onPressed: () {
+          final info = context.read<MusicOrderOriginSettingModel>().id2OriginInfo(widget.umo.id);
+          if (info == null) return;
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) {
+                return ConfigView(name: info.name, value: info);
+              },
+            ),
+          );
+        },
+        child: const Text('去配置'),
+      )
     ]);
   }
 
-  // 源名称与添加按钮
-  Widget _headerBuild() {
-    return Container(
-      width: double.infinity,
-      height: 50,
-      color: Theme.of(context).hoverColor,
-      padding: const EdgeInsets.only(
-        left: 15,
-        right: 15,
-        top: 5,
-        bottom: 5,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // 点击刷新
-          Row(
-            children: [
-              TextButton(
-                child: Text(
-                  widget.umo.service.cname,
-                  style: const TextStyle(
-                    fontSize: 18,
-                  ),
-                ),
-                onPressed: () {
-                  Provider.of<MusicOrderOriginSettingModel>(
-                    context,
-                    listen: false,
-                  ).loadSignal(widget.umo.id);
-                },
-              ),
-              const SizedBox(width: 10),
-              Text(
-                Provider.of<MusicOrderOriginSettingModel>(
-                      context,
-                      listen: false,
-                    ).id2OriginInfo(widget.umo.id)?.subName ??
-                    "",
-                style: const TextStyle(fontSize: 14),
-              )
-            ],
-          ),
-          Visibility(
-            visible: _canUse,
-            child: IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () {
-                _formItemHandler(widget.musicOrder);
-              },
-            ),
-          ),
-        ],
-      ),
-    );
+  // 歌单封面的占位文字：取名称中的第一个文字或数字，没有就显示 #
+  String _placeholderOf(String name) {
+    final match = RegExp(r'[\p{L}\p{N}]', unicode: true).firstMatch(name);
+    return match?.group(0) ?? '#';
   }
 
   // 列表
   Widget _listBuild(List<MusicOrderItem> list) {
-    if (!_canUse) _emptyBuild();
+    if (!_canUse) return _emptyBuild();
+
+    if (list.isEmpty) {
+      return _cardBuild([
+        Text("还没有歌单，点击右上角 + 创建", style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
+      ]);
+    }
+
     return Column(
       children: [
         const SizedBox(height: 2),
@@ -304,7 +262,7 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
                       height: 40,
                       color: const Color.fromARGB(179, 209, 205, 205),
                       child: Center(
-                        child: Text(item.name.substring(0, 1)),
+                        child: Text(_placeholderOf(item.name)),
                       ),
                     ),
             ),
@@ -330,35 +288,87 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
     );
   }
 
-  Widget _container(double height, Widget child) {
+  Widget _container(Widget child, {bool refreshing = false}) {
     return Column(
       children: [
-        _headerBuild(),
+        _OriginHeader(
+          umo: widget.umo, 
+          refreshing: refreshing,
+          onAdd: _canUse ? () => _formItemHandler(widget.musicOrder) : null),
         child,
       ],
     );
   }
 
-  @override
+  @override 
   Widget build(BuildContext context) {
     return FutureBuilder(
       future: widget.umo.list,
       builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.done && snap.data != null) {
-          final list = snap.data!;
-          return _container(list.length * 70 + 70, _listBuild(list));
+        if (snap.hasData) {
+          // 有旧数据、但正在等待新数据，就是「刷新中」
+          final refreshing = snap.connectionState == ConnectionState.waiting;
+          return _container(_listBuild(snap.data!), refreshing: refreshing);     // 有数据就显示，哪怕正在重新加载
         }
         if (snap.hasError) {
-          return _container(130, _errorBuild());
+          return _container(_errorBuild());
         }
-        if (snap.connectionState == ConnectionState.waiting) {
-          return _container(
-            130,
-            _loading,
-          );
-        }
-        return _container(130, Container());
+        // 没有数据、正在加载：远程源显示转圈，本地源留出同样的高度，什么都不显示
+        return _container(widget.umo.service.isRemote ? _loading : const SizedBox(height: 60));
       },
+    );
+  }
+}
+
+// 歌单源的标题栏：源类型 + 用户起的名字 + 新建按钮
+class _OriginHeader extends StatelessWidget {
+  final UserMusicOrderOriginItem umo;
+  final bool refreshing;
+  final VoidCallback? onAdd;   // 为 null 时不显示「+」按钮
+
+  const _OriginHeader({required this.umo, this.refreshing = false, this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    // 这里的 context 属于 _OriginHeader 自己，select 就在它自己的 build 中执行
+    final subName = context.select<MusicOrderOriginSettingModel, String>(
+      (model) => model.id2OriginInfo(umo.id)?.subName ?? '',
+    );
+    final cname = umo.service.cname;
+
+    return Container(
+      width: double.infinity,
+      height: 50,
+      color: Theme.of(context).hoverColor,
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+      child: Row(
+        children: [
+          Text(cname, style: const TextStyle(fontSize: 18)),
+          const SizedBox(width: 10),
+          if (subName != cname) Text(subName, style: const TextStyle(fontSize: 14)),
+          const Spacer(),
+          if (umo.service.isRemote) 
+            refreshing
+              ? const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                )
+              : IconButton(
+                  icon: const Icon(Icons.refresh),
+                  tooltip: '刷新',
+                  onPressed: () => context.read<MusicOrderOriginSettingModel>().loadSignal(umo.id),
+                ),
+          if (onAdd != null)
+            IconButton(icon: const Icon(Icons.add), onPressed: onAdd),
+        ],
+      ),
     );
   }
 }

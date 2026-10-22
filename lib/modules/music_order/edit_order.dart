@@ -78,13 +78,21 @@ class _EditMusicOrderState extends State<EditMusicOrder> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () async {
+
+                  // 先判断名称是否为空，避免没有歌单封面时无法默认获取名称首字符
+                  var name = _nameController.text.trim();
+                  if (name.isEmpty) {
+                    BotToast.showText(text: "请输入歌单名称");
+                    return;
+                  }
+
                   final cancel = BotToast.showLoading();
                   try {
                     if (_isCreate) {
                       final music = MusicOrderItem(
                         id: '',
                         author: '',
-                        name: _nameController.text,
+                        name: name,
                         desc: _descController.text,
                         cover: _coverController.text,
                         musicList: [],
@@ -93,7 +101,7 @@ class _EditMusicOrderState extends State<EditMusicOrder> {
                     } else {
                       final music = MusicOrderItem(
                         id: widget.data!.id,
-                        name: _nameController.text,
+                        name: name,
                         desc: _descController.text,
                         cover: _coverController.text,
                         author: widget.data!.author,

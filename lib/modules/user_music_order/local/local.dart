@@ -17,6 +17,8 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
   final String cname = LocalOriginConst.cname;
   @override
   final IconData icon = Icons.folder;
+  @override
+  bool get isRemote => false;
 
   Future<List<MusicOrderItem>> _loadData() async {
     final localStorage = await SharedPreferences.getInstance();
@@ -86,11 +88,11 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
   Future<void> update(data) async {
     final list = await _loadData();
     final index = list.indexWhere((e) => e.id == data.id);
-    final current = list[index];
     // 判断歌单是否已存在
     if (index < 0) {
       throw Exception('歌单不存在');
     }
+    final current = list[index];
 
     // 替换 list 指定位置的值
     list[index] = MusicOrderItem(
@@ -216,6 +218,12 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
 
     return _update(list);
   }
+
+  @override
+  String? checkConfig() {
+    return null;
+  }
+
 }
 
 Future<void> updateLocalMusicOrderData(List<MusicOrderItem> list) async {

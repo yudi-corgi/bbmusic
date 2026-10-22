@@ -42,14 +42,11 @@ class _GithubConfigViewState extends State<GithubConfigView> {
   }
 
   _changeHandler() async {
-    if (_timer != null) _timer!.cancel();
-    _timer = Timer(const Duration(milliseconds: 500), () {
-      widget.onChange({
-        GithubOriginConst.configFieldRepoUrl: _repoUrlController.text,
-        GithubOriginConst.configFieldToken: _tokenController.text,
-        GithubOriginConst.configFieldBranch: _branchController.text,
-        GithubOriginConst.configFieldFilepath: _filepathController.text
-      });
+    widget.onChange({
+      GithubOriginConst.configFieldRepoUrl: _repoUrlController.text,
+      GithubOriginConst.configFieldToken: _tokenController.text,
+      GithubOriginConst.configFieldBranch: _branchController.text,
+      GithubOriginConst.configFieldFilepath: _filepathController.text
     });
   }
 
@@ -62,6 +59,7 @@ class _GithubConfigViewState extends State<GithubConfigView> {
           decoration: const InputDecoration(
             border: OutlineInputBorder(),
             label: Text("仓库地址"),
+            hintText: "示例：https://github.com/用户名/仓库名"
           ),
           onChanged: (e) {
             _changeHandler();
@@ -84,6 +82,7 @@ class _GithubConfigViewState extends State<GithubConfigView> {
           decoration: const InputDecoration(
             border: OutlineInputBorder(),
             label: Text("分支"),
+            hintText: "示例：main",
           ),
           onChanged: (e) {
             _changeHandler();

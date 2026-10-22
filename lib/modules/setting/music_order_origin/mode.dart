@@ -97,7 +97,7 @@ class MusicOrderOriginSettingModel extends ChangeNotifier {
   }
 
   OriginSettingItem? id2OriginInfo(String id) {
-    return list.firstWhere((o) => o.id == id);
+    return list.where((o) => o.id == id).firstOrNull;
   }
 
   // 初始化用户歌单列表
