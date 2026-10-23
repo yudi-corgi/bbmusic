@@ -1,3 +1,4 @@
+import 'package:bbmusic/components/dialog/confirm_dialog.dart';
 import 'package:bbmusic/components/music_list_tile/music_list_tile.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/music_order/edit_music.dart';
@@ -95,7 +96,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
       ),
       SheetItem(
         title: const Text('添加到歌单'),
-        icon: Icon(Icons.favorite_border, color: colorScheme.primary),
+        icon: const Icon(Icons.favorite_border, color: Colors.pinkAccent),
         onPressed: () {
           collectToMusicOrder(context, [item], musicOrder: musicOrder);
         },
@@ -110,16 +111,36 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
       ),
       SheetItem(
         title: const Text('从歌单中移除'),
-        icon: Icon(Icons.delete_outline, color: colorScheme.primary),
+        icon: Icon(Icons.delete_outline, color: colorScheme.error),
         onPressed: () async {
-          await widget.umoService!.deleteMusic(musicOrder.id, [item]);
-          setState(() {
-            musicOrder.musicList.remove(item);
-          });
 
-          if (context.mounted && widget.originSettingId != null) {
-            Provider.of<MusicOrderOriginSettingModel>(context, listen: false)
-                .loadSignal(widget.originSettingId!);
+          final confirmed = await showConfirmDialog(
+            context, 
+            title: "从歌单中移除", 
+            content: "确定要将「${item.name}」从歌单中移除吗？", 
+            confirmText: "移除", 
+            destructive: true
+          );
+          if (!confirmed) return;
+
+          final cancel = BotToast.showLoading();
+          try {
+
+            await widget.umoService!.deleteMusic(musicOrder.id, [item]);
+            if (!mounted) return;
+            setState(() {
+              musicOrder.musicList.remove(item);
+            });
+            if (widget.originSettingId != null) {
+              Provider.of<MusicOrderOriginSettingModel>(context, listen: false)
+                  .loadSignal(widget.originSettingId!);
+            }
+          } on OriginException catch (e) {
+            BotToast.showText(text: e.message);
+          } catch (e) {
+            BotToast.showText(text: '移除失败，请稍后重试');
+          } finally {
+            cancel();
           }
         },
         hidden: widget.umoService == null,

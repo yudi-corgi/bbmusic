@@ -1,6 +1,9 @@
+import 'package:bbmusic/components/dialog/confirm_dialog.dart';
+import 'package:bbmusic/components/infinite_rotate/comp.dart';
 import 'package:bbmusic/modules/music_order/edit_order.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/list_view.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/user_music_order/common.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -134,30 +137,56 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
 
   // 歌单更多操作
   _moreHandler(MusicOrderItem item) {
+
+    var colorScheme = Theme.of(context).colorScheme;
+
     if (widget.collectModalStyle == true) return;
     openBottomSheet(context, [
       SheetItem(
         title: const Text('查看歌单'),
+        icon: Icon(Icons.read_more, color: colorScheme.primary),
         onPressed: () {
           _gotoMusicOrderDetail(item);
         },
       ),
       SheetItem(
         title: const Text('编辑歌单'),
+        icon: Icon(Icons.drive_file_rename_outline, color: colorScheme.primary),
         onPressed: () {
           _formItemHandler(item);
         },
       ),
       SheetItem(
         title: const Text('删除歌单'),
-        onPressed: () {
-          widget.umo.service.delete(item).then((value) {
-            BotToast.showSimpleNotification(title: "已删除");
-            Provider.of<MusicOrderOriginSettingModel>(
-              context,
-              listen: false,
-            ).loadSignal(widget.umo.id);
-          });
+        icon: Icon(Icons.delete_outline, color: colorScheme.error),
+        onPressed: () async {
+
+          final confirmed = await showConfirmDialog(
+            context,
+            title: '删除歌单',
+            content: '确定要删除歌单「${item.name}」吗？歌单中的 ${item.musicList.length} 首歌曲也将一起删除。',
+            confirmText: '删除',
+            destructive: true,
+          );
+          if (!confirmed) return;
+
+          final cancel = BotToast.showLoading();
+          try {
+
+            await widget.umo.service.delete(item);
+            if (!mounted) return;
+            BotToast.showText(text: "已删除");
+
+            // 刷新歌单源
+            context.read<MusicOrderOriginSettingModel>().loadSignal(widget.umo.id);
+
+          } on OriginException catch (e) {
+            BotToast.showText(text: e.message);
+          } catch (e) {
+            BotToast.showText(text: '删除失败，请稍后重试');
+          } finally {
+            cancel();
+          }
         },
       ),
     ]);
@@ -305,16 +334,16 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
     return FutureBuilder(
       future: widget.umo.list,
       builder: (context, snap) {
+        // 有旧数据、但正在等待新数据，就是「刷新中」
+        final refreshing = snap.connectionState == ConnectionState.waiting;
         if (snap.hasData) {
-          // 有旧数据、但正在等待新数据，就是「刷新中」
-          final refreshing = snap.connectionState == ConnectionState.waiting;
           return _container(_listBuild(snap.data!), refreshing: refreshing);     // 有数据就显示，哪怕正在重新加载
         }
         if (snap.hasError) {
           return _container(_errorBuild());
         }
         // 没有数据、正在加载：远程源显示转圈，本地源留出同样的高度，什么都不显示
-        return _container(widget.umo.service.isRemote ? _loading : const SizedBox(height: 60));
+        return _container(widget.umo.service.isRemote ? _loading : const SizedBox(height: 60), refreshing: refreshing);
       },
     );
   }
@@ -348,23 +377,12 @@ class _OriginHeader extends StatelessWidget {
           if (subName != cname) Text(subName, style: const TextStyle(fontSize: 14)),
           const Spacer(),
           if (umo.service.isRemote) 
-            refreshing
-              ? const SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Center(
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                )
-              : IconButton(
-                  icon: const Icon(Icons.refresh),
-                  tooltip: '刷新',
-                  onPressed: () => context.read<MusicOrderOriginSettingModel>().loadSignal(umo.id),
-                ),
+            IconButton(
+              icon: refreshing 
+                ? const InfiniteRotate(child: Icon(Icons.refresh))   // 加载中：图标旋转
+                : const Icon(Icons.refresh),
+              onPressed: refreshing ? null : () => context.read<MusicOrderOriginSettingModel>().loadSignal(umo.id), 
+            ),
           if (onAdd != null)
             IconButton(icon: const Icon(Icons.add), onPressed: onAdd),
         ],

@@ -63,7 +63,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
 
     // 判断歌单是否已存在
     if (list.where((e) => e.name == data.name).isNotEmpty) {
-      throw Exception('歌单已存在');
+      throw const OriginException('歌单已存在');
     }
     String id = uuid.v4();
     list.add(
@@ -90,7 +90,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == data.id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     final current = list[index];
 
@@ -113,7 +113,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == data.id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     list.removeAt(index);
     return _update(list);
@@ -124,7 +124,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     final list = await getList();
     final index = list.indexWhere((r) => r.id == id);
     if (index < 0) {
-      throw Exception("歌单不存在");
+      throw const OriginException("歌单不存在");
     }
     return list[index];
   }
@@ -135,7 +135,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     final current = list[index];
     List<String> mids = musics.map((e) => e.id).toList();
@@ -161,7 +161,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     final current = list[index];
     List<String> mids = musics.map((e) => e.id).toList();
@@ -200,7 +200,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     final current = list[index];
     List<String> mids = musics.map((e) => e.id).toList();

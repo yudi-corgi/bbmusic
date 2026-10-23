@@ -22,9 +22,9 @@ class MusicListTile extends StatelessWidget {
           (player.current != null && player.current!.id == music.id);
       final playingIcon = isPlaying
           ? Icon(
-              player.isPlaying ? Icons.play_arrow : Icons.pause,
+              player.isPlaying ? Icons.graphic_eq : Icons.play_arrow,
               size: 18,
-              color: Theme.of(context).primaryColor,
+              color: Theme.of(context).colorScheme.primary,
             )
           : null;
       return ListTile(
@@ -32,7 +32,7 @@ class MusicListTile extends StatelessWidget {
           music.name,
           style: TextStyle(
             overflow: TextOverflow.ellipsis,
-            color: isPlaying ? Theme.of(context).primaryColor : null,
+            color: isPlaying ? Theme.of(context).colorScheme.primary : null,
           ),
         ),
         leading: playingIcon,

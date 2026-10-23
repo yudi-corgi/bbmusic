@@ -127,16 +127,16 @@ class MusicOrderOriginSettingModel extends ChangeNotifier {
 
   // 根据配置加载歌单列表
   Future<void> _loadItem(UserMusicOrderOriginItem umo) async {
-    umo.loading = true;
     try {
       final config = id2OriginInfo(umo.id)?.config;
       await umo.service.initConfig(config ?? {});
-      umo.list = umo.service.getList();
+
+      // 不加载歌单源的歌单，只做重置
+      umo.reset();
     } catch (e) {
       BotToast.showText(text: "加载失败");
       rethrow;
     }
-    umo.loading = true;
     notifyListeners();
   }
 }
@@ -175,21 +175,20 @@ class OriginSettingItem {
   }
 }
 
-Future<List<MusicOrderItem>> initializeList() async {
-  await Future.delayed(const Duration(seconds: 0));
-  List<MusicOrderItem> initialItems = [];
-  return initialItems;
-}
-
 class UserMusicOrderOriginItem {
   String id;
-  bool loading = false;
-  Future<List<MusicOrderItem>>? list = initializeList();
   final UserMusicOrderOrigin service;
+  Future<List<MusicOrderItem>>? _list;
+
   UserMusicOrderOriginItem({
-    this.loading = false,
-    this.list,
     required this.id,
     required this.service,
   });
+
+  // 歌单列表：第一次读取时才真正开始加载，之后返回同一个 Future
+  Future<List<MusicOrderItem>> get list => _list ??= service.getList();
+
+  // 重置，丢弃已加载的数据，下次读取 list 时重新加载
+  void reset() => _list = null;
+
 }

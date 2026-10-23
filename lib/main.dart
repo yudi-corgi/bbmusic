@@ -88,7 +88,6 @@ class App extends StatelessWidget {
             theme: _buildTheme(themeModel.seedColor, Brightness.light),
             darkTheme: _buildTheme(themeModel.seedColor, Brightness.dark),
             themeMode: themeModel.themeMode,
-            themeAnimationStyle: AnimationStyle.noAnimation,
             home: const HomeView(),
             navigatorObservers: [BotToastNavigatorObserver()],
             builder: (context, child) {

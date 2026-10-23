@@ -231,7 +231,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     final current = list[index];
     List<String> mids = musics.map((e) => e.id).toList();
@@ -258,7 +258,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     final current = list[index];
     List<String> mids = musics.map((e) => e.id).toList();
@@ -298,7 +298,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
     final index = list.indexWhere((e) => e.id == id);
     // 判断歌单是否已存在
     if (index < 0) {
-      throw Exception('歌单不存在');
+      throw const OriginException('歌单不存在');
     }
     final current = list[index];
     List<String> mids = musics.map((e) => e.id).toList();

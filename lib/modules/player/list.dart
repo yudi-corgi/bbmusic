@@ -117,14 +117,14 @@ void showItemSheet(BuildContext context, MusicItem data) {
     ),
     SheetItem(
       title: const Text('添加到歌单'),
-      icon: Icon(Icons.favorite_border, color: colorScheme.primary),
+      icon: const Icon(Icons.favorite_border, color: Colors.pinkAccent),
       onPressed: () {
         collectToMusicOrder(context, [data]);
       },
     ),
     SheetItem(
       title: const Text('在播放列表中移除'),
-      icon: Icon(Icons.playlist_remove, color: colorScheme.primary),
+      icon: Icon(Icons.playlist_remove, color: colorScheme.error),
       onPressed: () {
         playerModel.removePlayerList([data]);
       },
