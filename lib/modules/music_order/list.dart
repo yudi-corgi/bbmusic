@@ -38,11 +38,15 @@ class UserMusicOrderList extends StatelessWidget {
   final bool? collectModalStyle;
   // 点击每个选项时的回调
   final OnItemHandler? onItemTap;
+  // 添加到歌单的歌曲
+  final List<MusicItem>? collectMusics;
+
   const UserMusicOrderList({
     super.key,
     this.collectModalStyle,
     this.onItemTap,
     this.musicOrder,
+    this.collectMusics,
   });
 
   @override
@@ -56,6 +60,7 @@ class UserMusicOrderList extends StatelessWidget {
                 musicOrder: musicOrder,
                 umo: e,
                 collectModalStyle: collectModalStyle,
+                collectMusics: collectMusics, 
                 onItemTap: onItemTap,
               );
             }),
@@ -74,6 +79,8 @@ class _MusicOrderListItemView extends StatefulWidget {
   final bool? collectModalStyle;
   // 点击每个选项时的回调
   final OnItemHandler? onItemTap;
+  // 添加到歌单的歌曲
+  final List<MusicItem>? collectMusics;
 
   const _MusicOrderListItemView({
     super.key,
@@ -81,6 +88,7 @@ class _MusicOrderListItemView extends StatefulWidget {
     this.onItemTap,
     this.musicOrder,
     required this.umo,
+    this.collectMusics,
   });
 
   @override
@@ -266,6 +274,12 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
       children: [
         const SizedBox(height: 2),
         ...list.map((item) {
+
+          // 是否已经在歌单中
+          final alreadyIn = widget.collectModalStyle == true 
+            && widget.collectMusics != null 
+            && widget.collectMusics!.every((collectMusic) => item.musicList.any((m) => collectMusic.id == m.id));
+
           return ListTile(
             onTap: () {
               if (widget.collectModalStyle == true) {
@@ -298,8 +312,9 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
             title: Text(item.name),
             subtitle: item.desc.isNotEmpty ? Text(item.desc) : null,
             minTileHeight: 60,
+            enabled: !alreadyIn,
             trailing: widget.collectModalStyle == true
-                ? null
+                ? (alreadyIn ? const Text("已添加") : null)
                 : InkWell(
                     borderRadius: BorderRadius.circular(4.0),
                     onTap: () {

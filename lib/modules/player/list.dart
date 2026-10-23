@@ -124,7 +124,7 @@ void showItemSheet(BuildContext context, MusicItem data) {
     ),
     SheetItem(
       title: const Text('在播放列表中移除'),
-      icon: Icon(Icons.playlist_remove, color: colorScheme.error),
+      icon: Icon(Icons.playlist_remove, color: colorScheme.primary),
       onPressed: () {
         playerModel.removePlayerList([data]);
       },

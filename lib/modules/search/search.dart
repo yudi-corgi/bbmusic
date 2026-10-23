@@ -136,7 +136,7 @@ class _SearchViewState extends State<SearchView> {
       ),
       SheetItem(
         title: const Text('添加到歌单'),
-        icon: const Icon(Icons.favorite_border, color: Colors.pinkAccent),
+        icon: const Icon(Icons.favorite_border, color: Colors.deepOrange),
         onPressed: () {
           collectToMusicOrder(context, [music]);
         },

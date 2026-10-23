@@ -96,7 +96,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
       ),
       SheetItem(
         title: const Text('添加到歌单'),
-        icon: const Icon(Icons.favorite_border, color: Colors.pinkAccent),
+        icon: const Icon(Icons.favorite_border, color: Colors.deepOrange),
         onPressed: () {
           collectToMusicOrder(context, [item], musicOrder: musicOrder);
         },

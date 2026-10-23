@@ -32,11 +32,17 @@ class _EditMusicOrderState extends State<EditMusicOrder> {
   @override
   void initState() {
     super.initState();
-    setState(() {
-      _nameController.text = widget.data?.name ?? '';
-      _descController.text = widget.data?.desc ?? '';
-      _coverController.text = widget.data?.cover ?? '';
-    });
+    _nameController.text = widget.data?.name ?? '';
+    _descController.text = widget.data?.desc ?? '';
+    _coverController.text = widget.data?.cover ?? '';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _coverController.dispose();
+    _descController.dispose();
+    super.dispose();
   }
 
   @override

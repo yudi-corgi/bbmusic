@@ -13,10 +13,12 @@ import 'package:uuid/uuid.dart';
 import '../common.dart';
 
 const uuid = Uuid();
-final dio = Dio();
 
 class UserMusicOrderForGithub implements UserMusicOrderOrigin {
-  final dio = Dio();
+  final dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 10),  // 建立连接的超时
+    receiveTimeout: const Duration(seconds: 15),  // 等待响应数据的超时
+  ));
 
   @override
   String name = GithubOriginConst.name;
@@ -198,7 +200,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       musicList: current.musicList,
     );
 
-    return _update(list, '删除歌单${data.name}($data.id)', res.sha);
+    return _update(list, '修改歌单${data.name}(${data.id})', res.sha);
   }
 
   @override
@@ -211,7 +213,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       return Future.error('歌单不存在');
     }
     list.removeAt(index);
-    return _update(list, '创建歌单${data.name}($data.id)', res.sha);
+    return _update(list, '删除歌单${data.name}(${data.id})', res.sha);
   }
 
   @override
@@ -248,7 +250,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       musicList: current.musicList,
     );
 
-    return _update(list, '为歌单${current.name}($current.id)添加歌曲', res.sha);
+    return _update(list, '为歌单${current.name}(${current.id})添加歌曲', res.sha);
   }
 
   @override
@@ -288,7 +290,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       musicList: newList,
     );
 
-    return _update(list, '为歌单${current.name}($current.id)更新歌曲', res.sha);
+    return _update(list, '为歌单${current.name}(${current.id})更新歌曲', res.sha);
   }
 
   @override
@@ -314,7 +316,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       musicList: current.musicList,
     );
 
-    return _update(list, '为歌单${current.name}($current.id)删除歌曲', res.sha);
+    return _update(list, '为歌单${current.name}(${current.id})删除歌曲', res.sha);
   }
 
   @override

@@ -28,6 +28,7 @@ collectToMusicOrder(
           musicList: musicOrder?.musicList ?? [],
         ),
         collectModalStyle: true,
+        collectMusics: musics,
         onItemTap: (UserMusicOrderOriginItem umo, MusicOrderItem data) async {
           final cancel = BotToast.showLoading();
           try {

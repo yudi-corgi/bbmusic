@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:bbmusic/modules/user_music_order/github/constants.dart';
 import 'package:flutter/material.dart';
 
@@ -22,7 +20,6 @@ class _GithubConfigViewState extends State<GithubConfigView> {
   final TextEditingController _repoUrlController = TextEditingController();
   final TextEditingController _branchController = TextEditingController();
   final TextEditingController _filepathController = TextEditingController();
-  Timer? _timer;
 
   @override
   void initState() {
