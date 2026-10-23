@@ -13,6 +13,7 @@ import 'package:bbmusic/modules/player/player.dart';
 import 'package:bbmusic/modules/player/model.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/origin_sdk/service.dart';
+import 'package:bbmusic/utils/utils.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -312,10 +313,15 @@ class _SearchViewState extends State<SearchView> {
           leading: ClipRRect(
             borderRadius: BorderRadius.circular(4.0),
             child: CachedNetworkImage(
-              imageUrl: cover,
+              imageUrl: thumbUrl(cover),
               width: 50,
               height: 50,
               fit: BoxFit.cover,
+              errorWidget: (context, url, error) => Container(
+                width: 50,
+                height: 50,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              ),
             ),
           ),
           title: Text(

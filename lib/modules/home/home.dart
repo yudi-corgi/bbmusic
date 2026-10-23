@@ -9,11 +9,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
-  Future<String> buildAppVersion() async {
-    PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    return packageInfo.version;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -89,28 +84,7 @@ class HomeView extends StatelessWidget {
                 );
               },
             ),
-            FutureBuilder(
-              future: buildAppVersion(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const CircularProgressIndicator();
-                } else if (snapshot.hasError) {
-                  return Text('Error: ${snapshot.error}');
-                } else {
-                  return SizedBox(
-                    height: 60,
-                    child: Center(
-                      child: Text(
-                        "版本号: ${snapshot.data}",
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
+            const _AppVersion(),
           ],
         ),
       ),
@@ -159,6 +133,40 @@ class _ItemCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AppVersion extends StatefulWidget {
+  const _AppVersion();
+
+  @override
+  State<_AppVersion> createState() => _AppVersionState();
+}
+
+class _AppVersionState extends State<_AppVersion> {
+
+  late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
+
+  @override
+  Widget build(BuildContext context) {
+
+    return SizedBox(
+      height: 60,
+      child: Center(
+        child: FutureBuilder(
+          future: _packageInfo, 
+          builder: (context, snapshot) {
+            final version = snapshot.data?.version;
+            // 加载中或者读取失败：不显示，只占位
+            if (version == null) return const SizedBox();
+            return Text(
+              "版本号: $version",
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            );
+          }
+        )
       ),
     );
   }
