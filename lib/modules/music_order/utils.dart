@@ -1,5 +1,5 @@
 import 'package:bbmusic/modules/music_order/list.dart';
-import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';

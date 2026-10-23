@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/open_music_order/model.dart';
-import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/setting/theme/model.dart';
 import 'package:bbmusic/utils/update_version.dart';
 import 'package:bbmusic/utils/window_manage.dart';

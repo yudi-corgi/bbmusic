@@ -1,5 +1,5 @@
 import 'package:bbmusic/components/sheet/bottom_sheet.dart';
-import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/user_music_order/common.dart';
 import 'package:bbmusic/modules/user_music_order/local/constants.dart';
 import 'package:bbmusic/modules/user_music_order/user_music_order.dart';
@@ -22,7 +22,7 @@ class _MusicOrderOriginSettingState extends State<MusicOrderOriginSetting> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('歌单源设置'),
+        title: const Text('歌单存储'),
       ),
       body: Consumer<MusicOrderOriginSettingModel>(
         builder: (context, store, child) {
@@ -73,7 +73,7 @@ class _MusicOrderOriginSettingState extends State<MusicOrderOriginSetting> {
               ...userMusicOrderOrigin.values.map((e) {
                 final data = e();
                 return SheetItem(
-                  title: Text('添加 ${data.cname} 歌单源'),
+                  title: Text('添加 ${data.cname} 存储'),
                   icon: Icon(data.icon),
                   hidden: data.name == LocalOriginConst.name,
                   onPressed: () {

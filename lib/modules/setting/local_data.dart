@@ -6,7 +6,7 @@ import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/open_music_order/utils.dart';
 import 'package:bbmusic/modules/player/model.dart';
 import 'package:bbmusic/modules/search/search.dart';
-import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/user_music_order/local/constants.dart';
 import 'package:bbmusic/modules/user_music_order/local/local.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';

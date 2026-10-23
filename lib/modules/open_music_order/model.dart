@@ -41,7 +41,7 @@ class OpenMusicOrderModel extends ChangeNotifier {
       }
     } catch (e) {
       print(e);
-      BotToast.showSimpleNotification(title: "歌单源错误");
+      BotToast.showSimpleNotification(title: "订阅地址加载失败");
     }
   }
 }

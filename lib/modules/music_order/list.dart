@@ -2,7 +2,7 @@ import 'package:bbmusic/components/dialog/confirm_dialog.dart';
 import 'package:bbmusic/components/infinite_rotate/comp.dart';
 import 'package:bbmusic/modules/music_order/edit_order.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/list_view.dart';
-import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/user_music_order/common.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -112,7 +112,7 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
   _formItemHandler(MusicOrderItem? data) {
     if (!widget.umo.service.canUse()) {
       BotToast.showSimpleNotification(
-        title: "歌单源目前无法使用,请先完善配置",
+        title: "该存储位置暂不可用，请先完善配置",
       );
       return;
     }
@@ -214,7 +214,7 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
 
   Widget _errorBuild() {
     return _cardBuild([
-      const Text('歌单源数据获取失败'),
+      const Text('歌单数据获取失败'),
       const SizedBox(height: 20),
       // TextButton(
       //     onPressed: () {
@@ -235,7 +235,7 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
 
   Widget _emptyBuild() {
     return _cardBuild([
-      const Text('歌单源还没有配置完成'),
+      const Text('该存储位置还没有配置完成'),
       const SizedBox(width: 12),
       TextButton(
         onPressed: () {

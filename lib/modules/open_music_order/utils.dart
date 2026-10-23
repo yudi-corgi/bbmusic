@@ -10,7 +10,8 @@ const defaultUrls = [
 
 Future<List<String>> getMusicOrderUrl() async {
   final localStorage = await SharedPreferences.getInstance();
-  final List<String> urls = localStorage.getStringList(cacheKey) ?? defaultUrls;
+  // 将默认的 const 转为可修改的列表
+  final List<String> urls = [...(localStorage.getStringList(cacheKey) ?? defaultUrls)];
   return urls;
 }
 

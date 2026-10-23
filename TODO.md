@@ -27,9 +27,13 @@
 - [x] 我的歌单：移除歌曲后页面已关闭时仍调用 `setState`（0286c24）
 - [x] 我的歌单：首次加载时刷新图标不旋转、点击会打断加载（0286c24）
 - [x] 歌曲列表：正在播放的图标与迷你播放器的按钮含义相反（0286c24）
-- [x] 添加到歌单：歌曲已在歌单中仍可再次添加，导致歌曲被移到末尾、GitHub 源多一次提交（未提交）
-- [x] 我的歌单：GitHub 网络不通时一直转圈（请求增加超时）（未提交）
-- [x] 我的歌单：GitHub 源提交信息写反（修改、删除），歌单 ID 插值缺少花括号导致输出对象描述（未提交）
+- [x] 添加到歌单：歌曲已在歌单中仍可再次添加，导致歌曲被移到末尾、GitHub 源多一次提交（20562d6）
+- [x] 我的歌单：GitHub 网络不通时一直转圈（请求增加超时）（20562d6）
+- [x] 广场：订阅设置页在回调中使用 `Provider.of(context)` 未加 `listen: false`，增删订阅地址后广场不刷新（未提交）
+- [x] 广场：首次新增订阅地址时报错，默认地址列表是 `const` 不可修改（未提交）
+- [x] 广场：新增订阅地址后返回设置页，列表没有显示新地址（未提交）
+- [x] 广场：再次新增订阅地址时，输入框残留上次的内容；输入控制器未释放（未提交）
+- [x] 我的歌单：GitHub 源提交信息写反（修改、删除），歌单 ID 插值缺少花括号导致输出对象描述（20562d6）
 
 ### ✨ 新功能
 
@@ -59,8 +63,10 @@
 - [x] 我的歌单：本地源标题不再重复显示「本地」（464d7c1）
 - [x] 我的歌单：歌单源改为懒加载，启动时不再请求 GitHub，首页不再弹出莫名的错误（0286c24）
 - [x] 歌曲列表：正在播放时显示音频波形图标，暂停时显示播放图标（0286c24）
-- [x] 添加到歌单：已包含该歌曲的歌单标为「已添加」并禁用（未提交）
-- [x] 底部菜单：「添加到歌单」使用深橙色爱心，删除歌单、从歌单中移除使用错误色；歌单菜单补充图标（0286c24、未提交）
+- [x] 添加到歌单：已包含该歌曲的歌单标为「已添加」并禁用（20562d6）
+- [x] 两种「歌单源」同名易混淆：界面文字改为「订阅地址」（广场）和「存储位置」（我的歌单）（未提交）
+- [x] 广场订阅设置：输入地址校验、防止重复添加、删除前确认（未提交）
+- [x] 底部菜单：「添加到歌单」使用深橙色爱心，删除歌单、从歌单中移除使用错误色；歌单菜单补充图标（0286c24、20562d6）
 
 ### ⚡ 性能优化
 
@@ -78,26 +84,26 @@
 - [x] 歌单源标题栏抽成独立组件 `_OriginHeader`（464d7c1）
 - [x] 新增通用确认弹窗 `showConfirmDialog`（0286c24）
 - [x] 去掉排查问题时临时加的 `themeAnimationStyle: AnimationStyle.noAnimation`（0286c24）
-- [x] 编辑歌单页释放 `TextEditingController`，去掉 `initState` 中多余的 `setState`（未提交）
-- [x] GitHub 配置页去掉无用的 `_timer` 字段和 `dart:async` 导入；删除未使用的全局 Dio 实例（未提交）
+- [x] 编辑歌单页释放 `TextEditingController`，去掉 `initState` 中多余的 `setState`（20562d6）
+- [x] GitHub 配置页去掉无用的 `_timer` 字段和 `dart:async` 导入；删除未使用的全局 Dio 实例（20562d6）
 
 ## 我的歌单
 
 - [ ] GitHub Token 明文存储，并会被「数据导出」写入文件（可考虑 `flutter_secure_storage`）
 - [ ] 歌单源「测试连接」：接口新增 `testConnection()`，配置页保存前可测试
+- [ ] 网络代理支持（低优先级）：Dart 不走系统代理，国内直连 GitHub API 常常握手失败；广场默认订阅地址也在 `github.io` 上，同样受影响
 
 ## 遗留问题
 
-- [ ] **bug**：广场设置页在回调中使用 `Provider.of(context)` 未加 `listen: false`，增删广场源会报错（`open_music_order/config_view.dart`）
-- [ ] 两种「歌单源」同名易混淆：改名为「广场订阅地址」「歌单存储位置」
 - [ ] 首页版本号的 `FutureBuilder` 在 build 中创建 Future（`home.dart`）
 - [ ] 搜索结果封面使用 `thumbUrl` 缩略图并加 `errorWidget`（`search.dart`）
 - [ ] `BiliSearchItem.fromJson` 拆分为解析搜索结果、解析视频详情两个工厂方法（`bili/types.dart`）
 - [ ] Dio 统一封装：超时、B 站业务错误码与风控处理，清理重复和未使用的 Dio 实例
 - [ ] 旧版 `primaryColor`、`secondaryHeaderColor` 迁移到 `colorScheme`（歌曲列表项已完成，剩播放器等）
-- [ ] GitHub 源支持代理（Dart 不走系统代理，国内直连 GitHub API 常常握手失败）
 - [ ] 歌单源加载失败时在源下方显示错误，而不是弹出提示（注意未监听的 Future 失败问题）
 - [ ] 窗口变高时搜索结果自动补齐（`ScrollMetricsNotification`，可选）
+- [ ] 广场按订阅地址分组显示，标明歌单来自哪个订阅地址（低优先级）
+- [ ] 播放、搜索根据 `MusicItem.origin` 选择对应的音源，目前固定使用 `BiliClient`（低优先级，扩展其他音源时再做）
 
 ## 播放器
 
@@ -131,5 +137,153 @@
 - [ ] 身份信息：Windows `CompanyName` 为 `com.example`，Android 遗留的 `MainActivity.kt`
 - [ ] Android 构建：升级 Gradle / AGP / Kotlin，修复 debug 签名配置
 - [ ] Android 通知：增加 `POST_NOTIFICATIONS` 权限并在运行时申请
-- [ ] 数据导入导出：导出写文件未 `await`；导入会重复添加云端歌单源
+- [ ] 数据导入导出：导出写文件未 `await`；导入会重复添加 GitHub 存储位置
 - [ ] 推送本地提交到 GitHub
+
+---
+
+## 附录：广场与我的歌单的结构
+
+> 在 VS Code 中预览 Mermaid 图需要安装扩展 **Markdown Preview Mermaid Support**（`bierner.markdown-mermaid`），GitHub 上可以直接显示。
+
+### 名称对照
+
+| 界面上的叫法 | 目录 | 代码里的命名 |
+|---|---|---|
+| 广场、订阅地址 | `open_music_order/` | `OpenMusicOrder*`、`getMusicOrderUrl` / `setMusicOrderUrl` |
+| 我的歌单 | `music_order/` | `UserMusicOrderView`、`UserMusicOrderList`、`MusicOrderDetail` |
+| 歌单存储（本地 / GitHub） | `user_music_order/`、`setting/music_order_origin/` | `UserMusicOrderOrigin*`、`MusicOrderOriginSetting*`、`OriginSettingItem` |
+| 歌单、歌曲 | `origin_sdk/origin_types.dart` | `MusicOrderItem`、`MusicItem` |
+
+`setting/music_order_origin/model.dart` 原名 `mode.dart`，已更正。
+
+### 广场
+
+```mermaid
+flowchart TB
+    Home["首页 · 广场"] --> List
+
+    subgraph 页面
+        List["OpenMusicOrderListView<br/>广场列表页<br/><i>open_music_order/list_view.dart</i>"]
+        Config["OpenMusicOrderConfigView<br/>广场订阅设置页<br/><i>open_music_order/config_view.dart</i><br/>局部状态：_list"]
+        Detail["MusicOrderDetail<br/>歌单详情（只读）<br/><i>music_order/detail.dart</i>"]
+    end
+
+    subgraph 状态
+        Model(["OpenMusicOrderModel<br/>dataList · loading<br/>load() · reload()<br/><i>open_music_order/model.dart</i>"])
+        Utils["getMusicOrderUrl · setMusicOrderUrl<br/><i>open_music_order/utils.dart</i>"]
+    end
+
+    subgraph 数据
+        SP[("SharedPreferences<br/>open_music_order_urls")]
+        Net[("订阅地址指向的 JSON<br/>默认在 github.io 上")]
+    end
+
+    List -- "Consumer 订阅" --> Model
+    List -- "右上角设置" --> Config
+    List -- "点击歌单，不传 umoService" --> Detail
+    Config -- "读写订阅地址" --> Utils
+    Config -- "read().reload()" --> Model
+    Model -- "读取订阅地址" --> Utils
+    Utils --> SP
+    Model -- "Dio 请求，合并为 dataList" --> Net
+```
+
+### 我的歌单：页面与状态
+
+```mermaid
+flowchart TB
+    Home["首页 · 我的歌单"] --> View
+    Setting["设置 · 歌单存储设置"] --> OriginSetting
+    Menu["各处底部菜单 · 添加到歌单"] --> Collect
+
+    subgraph 页面
+        View["UserMusicOrderView<br/><i>music_order/list.dart</i>"]
+        Collect["collectToMusicOrder<br/>添加到歌单弹窗<br/><i>music_order/utils.dart</i>"]
+        UList["UserMusicOrderList<br/>Consumer 订阅"]
+        Item["_MusicOrderListItemView<br/>每个存储位置一组<br/>FutureBuilder(umo.list)"]
+        Header["_OriginHeader<br/>标题栏 · select 订阅名称"]
+        Detail["MusicOrderDetail<br/>歌单详情（可编辑）"]
+        EditOrder["EditMusicOrder<br/>新建 / 修改歌单"]
+        EditMusic["EditMusic<br/>修改歌曲名称"]
+        OriginSetting["MusicOrderOriginSetting<br/>歌单存储设置页<br/><i>setting/music_order_origin/list_view.dart</i>"]
+        ConfigView["ConfigView<br/>存储位置配置页"]
+        GithubForm["GithubConfigView<br/>GitHub 配置表单"]
+    end
+
+    Model(["MusicOrderOriginSettingModel<br/>list：存储位置配置<br/>userMusicOrderList：运行时对象<br/><i>setting/music_order_origin/model.dart</i>"])
+
+    View --> UList
+    Collect -- "collectModalStyle: true" --> UList
+    UList --> Item
+    Item --> Header
+    Item -- "点击歌单，传入 umoService" --> Detail
+    Item -- "+ / 编辑歌单" --> EditOrder
+    Detail -- "编辑" --> EditMusic
+    OriginSetting --> ConfigView
+    ConfigView -- "configBuild()" --> GithubForm
+
+    UList -. "watch" .-> Model
+    Header -. "select / read" .-> Model
+    OriginSetting -. "Consumer" .-> Model
+    ConfigView -. "read · add / update" .-> Model
+    EditOrder -. "read · loadSignal" .-> Model
+    Detail -. "read · loadSignal" .-> Model
+```
+
+### 我的歌单：存储位置的类结构
+
+```mermaid
+classDiagram
+    class MusicOrderOriginSettingModel {
+        List~OriginSettingItem~ list
+        List~UserMusicOrderOriginItem~ userMusicOrderList
+        init()
+        add() update() delete()
+        loadSignal(id)
+        id2OriginInfo(id)
+    }
+    class OriginSettingItem {
+        String id
+        String name  类型：local / github
+        String subName  用户起的名字
+        Map config
+    }
+    class UserMusicOrderOriginItem {
+        String id
+        UserMusicOrderOrigin service
+        Future list  懒加载
+        reset()
+    }
+    class UserMusicOrderOrigin {
+        <<interface>>
+        bool isRemote
+        checkConfig() String?
+        canUse() bool
+        initConfig(config)
+        configBuild() Widget?
+        getList() / getDetail()
+        create() / update() / delete()
+        appendMusic() / updateMusic() / deleteMusic()
+    }
+    class UserMusicOrderForLocal {
+        SharedPreferences · umo_local
+    }
+    class UserMusicOrderForGithub {
+        GitHub Contents API
+        仓库中的 JSON 文件
+    }
+    class OriginException {
+        String message
+    }
+
+    MusicOrderOriginSettingModel "1" *-- "n" OriginSettingItem : 配置，持久化到 cloud_music_order_setting
+    MusicOrderOriginSettingModel "1" *-- "n" UserMusicOrderOriginItem : 运行时，只在内存中
+    OriginSettingItem .. UserMusicOrderOriginItem : 通过 id 对应
+    UserMusicOrderOriginItem --> UserMusicOrderOrigin : service
+    UserMusicOrderOrigin <|.. UserMusicOrderForLocal
+    UserMusicOrderOrigin <|.. UserMusicOrderForGithub
+    UserMusicOrderOrigin ..> OriginException : 抛出
+```
+
+`userMusicOrderOrigin`（`user_music_order/user_music_order.dart`）是一个注册表：`{ 'local': () => UserMusicOrderForLocal(), 'github': () => UserMusicOrderForGithub() }`，根据 `OriginSettingItem.name` 创建对应的实现。

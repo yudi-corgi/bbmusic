@@ -30,7 +30,7 @@ class SettingView extends StatelessWidget {
       body: Column(
         children: [
           ListTile(
-            title: const Text('歌单源设置'),
+            title: const Text('歌单存储设置'),
             leading: const Icon(Icons.trip_origin_outlined),
             iconColor: colorScheme.primary,
             minTileHeight: 60,

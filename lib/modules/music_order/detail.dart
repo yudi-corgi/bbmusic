@@ -3,7 +3,7 @@ import 'package:bbmusic/components/music_list_tile/music_list_tile.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/music_order/edit_music.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
-import 'package:bbmusic/modules/setting/music_order_origin/mode.dart';
+import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/components/sheet/bottom_sheet.dart';
@@ -41,7 +41,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
     }
     if (!widget.umoService!.canUse()) {
       BotToast.showSimpleNotification(
-        title: "歌单源目前无法使用,请先完善配置",
+        title: "该存储位置暂不可用，请先完善配置",
       );
       return;
     }
