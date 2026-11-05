@@ -4,6 +4,7 @@ import 'package:bbmusic/icons/icon.dart';
 import 'package:bbmusic/modules/user_music_order/github/config_view.dart';
 import 'package:bbmusic/modules/user_music_order/github/constants.dart';
 import 'package:bbmusic/modules/user_music_order/github/types.dart';
+import 'package:bbmusic/utils/logs.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -49,7 +50,7 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
 
   Map<String, String> get _headers {
     final opt = {
-      'Authorization': 'Bearer ${token}',
+      'Authorization': 'Bearer $token',
       'X-GitHub-Api-Version': '2022-11-28',
       'Accept': 'application/vnd.github+json',
     };
@@ -122,9 +123,11 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
       final res = await _loadData();
       return res.content;
     } on OriginException catch (e) {
+      logs.e("获取歌单列表失败", error: e);
       BotToast.showText(text: e.message);
       return [];
     } catch (e) {
+      logs.e("获取歌单列表失败", error: e);
       BotToast.showText(text: "获取歌单列表失败");
       return [];
     }

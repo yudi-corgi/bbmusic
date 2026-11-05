@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:bbmusic/components/sheet/bottom_sheet.dart';
-import 'package:bbmusic/constants/cache_key.dart';
+import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/components/text_tags/tags.dart';
 import 'package:bbmusic/modules/music_order/detail.dart';
@@ -15,7 +16,6 @@ import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/origin_sdk/service.dart';
 import 'package:bbmusic/utils/utils.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class SearchView extends StatefulWidget {
   const SearchView({super.key});
@@ -35,6 +35,7 @@ class _SearchViewState extends State<SearchView> {
   final List<SearchItem> _searchItemList = [];  // 搜索结果
   List<String> _searchHistory = [];
   List<SearchSuggestItem> _searchSuggest = [];
+  final db = AppDatabase();
 
   // 搜索事件
   void _searchHandler(bool clean) async {
@@ -167,7 +168,7 @@ class _SearchViewState extends State<SearchView> {
   // 获取搜索历史
   getSearchHistory() async {
     final list = await getSearchHistoryData();
-
+    if (!mounted) return;
     setState(() {
       _searchHistory = list;
     });
@@ -175,23 +176,18 @@ class _SearchViewState extends State<SearchView> {
 
   // 更新搜索历史
   updateSearchHistory(String keyword, {bool isDelete = false}) async {
-    final localStorage = await SharedPreferences.getInstance();
-    final list = localStorage.getStringList(CacheKey.searchHistory) ?? [];
-    if (list.contains(keyword)) {
-      list.remove(keyword);
-    }
-    // 添加
+    await db.managers.searchHistoryEntity
+        .filter((f) => f.name.equals(keyword))
+        .delete();
     if (!isDelete) {
-      list.insert(0, keyword);
-      // 最多 40 条
-      if (list.length > 40) {
-        list.removeLast();
-      }
+      await db.managers.searchHistoryEntity.create((o) {
+        return o(
+          name: keyword,
+          createdAt: Value(DateTime.now()),
+        );
+      });
     }
-    await localStorage.setStringList(CacheKey.searchHistory, list);
-    setState(() {
-      _searchHistory = list;
-    });
+    await getSearchHistory();
   }
 
   @override
@@ -411,7 +407,6 @@ class _SearchForm extends StatefulWidget {
   final FocusNode focusNode;
 
   const _SearchForm({
-    super.key,
     required this.keywordController,
     required this.onSearch,
     required this.onInput,
@@ -466,12 +461,9 @@ class _SearchFormState extends State<_SearchForm> {
 }
 
 Future<List<String>> getSearchHistoryData() async {
-  final localStorage = await SharedPreferences.getInstance();
-  final list = localStorage.getStringList(CacheKey.searchHistory);
-  return list ?? [];
-}
-
-Future updateSearchHistoryData(List<String> list) async {
-  final localStorage = await SharedPreferences.getInstance();
-  await localStorage.setStringList(CacheKey.searchHistory, list);
+  final db = AppDatabase();
+  final list = await db.managers.searchHistoryEntity
+      .orderBy((o) => o.createdAt.desc())
+      .get();
+  return list.map((e) => e.name).toList();
 }

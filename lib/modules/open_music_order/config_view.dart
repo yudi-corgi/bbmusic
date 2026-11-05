@@ -1,4 +1,6 @@
 import 'package:bbmusic/components/dialog/confirm_dialog.dart';
+import 'package:bbmusic/database/database.dart';
+import 'package:bbmusic/database/uuid.dart';
 import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/modules/open_music_order/utils.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -15,6 +17,7 @@ class OpenMusicOrderConfigView extends StatefulWidget {
 
 class _OpenMusicOrderConfigViewState extends State<OpenMusicOrderConfigView> {
   List<String> _list = [];
+  final db = AppDatabase();
   final TextEditingController _controller = TextEditingController();
 
   @override
@@ -36,14 +39,9 @@ class _OpenMusicOrderConfigViewState extends State<OpenMusicOrderConfigView> {
     });
   }
 
-  _saveHandler() async {
-    await setMusicOrderUrl(_list);
-    if (!mounted) return;
-    context.read<OpenMusicOrderModel>().reload();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final model = Provider.of<OpenMusicOrderModel>(context, listen: false);
     return Scaffold(
       appBar: AppBar(
         title: const Text("广场订阅"),
@@ -54,22 +52,27 @@ class _OpenMusicOrderConfigViewState extends State<OpenMusicOrderConfigView> {
               (e) => ListTile(
                 title: Text(e),
                 trailing: IconButton(
+                  // 删除按钮
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () async {
-
                     final confirmed = await showConfirmDialog(
-                      context, 
-                      title: "删除订阅地址", 
-                      content: "确定删除该订阅地址吗？删除后，广场将不再显示其中的歌单。", 
-                      confirmText: "删除", 
-                      destructive: true
+                      context,
+                      title: "删除订阅地址",
+                      content: "确定删除该订阅地址吗？删除后，广场将不再显示其中的歌单。",
+                      confirmText: "删除",
+                      destructive: true,
                     );
                     if (!confirmed) return;
 
+                    // 数据库删除
+                    await db.managers.openMusicOrderUrlEntity
+                        .filter((f) => f.url.equals(e))
+                        .delete();
+                    if (!mounted) return;
                     setState(() {
                       _list.remove(e);
                     });
-                    _saveHandler();
+                    model.reload();
                   },
                 ),
               ),
@@ -94,9 +97,8 @@ class _OpenMusicOrderConfigViewState extends State<OpenMusicOrderConfigView> {
                       bottom: MediaQuery.of(context).viewInsets.bottom + 15,
                     ),
                     child: FilledButton(
-                      onPressed: () {
-
-                        var url = _controller.text.trim();
+                      onPressed: () async {
+                        final url = _controller.text.trim();
                         final uri = Uri.tryParse(url);
                         if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
                           BotToast.showText(text: '请输入正确的地址，例如：https://example.com/list.json');
@@ -113,7 +115,13 @@ class _OpenMusicOrderConfigViewState extends State<OpenMusicOrderConfigView> {
                         });
                         _controller.clear();
                         Navigator.of(context).pop();
-                        _saveHandler();
+                        await db.managers.openMusicOrderUrlEntity.create(
+                          (o) => o(
+                            id: generateUUID(),
+                            url: url,
+                          ),
+                        );
+                        model.reload();
                       },
                       child: const Text('添加'),
                     ),

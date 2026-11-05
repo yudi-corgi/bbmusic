@@ -83,7 +83,6 @@ class _MusicOrderListItemView extends StatefulWidget {
   final List<MusicItem>? collectMusics;
 
   const _MusicOrderListItemView({
-    super.key,
     this.collectModalStyle,
     this.onItemTap,
     this.musicOrder,

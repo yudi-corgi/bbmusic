@@ -4,12 +4,11 @@ on:
   push:
     tags:
       - 'v*'
-  # workflow_dispatch:
-  #   inputs:
-  #     tag:
-  #       description: 'Version tag'
-  #       required: true
-  #       default: '0.0.1'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag'
+        required: true
 
 jobs:
   main:
@@ -23,6 +22,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.27.1
           cache: true
       - run: flutter build macos
 
@@ -35,9 +35,8 @@ jobs:
 
       - name: 打包为 DMG
         shell: bash
-        working-directory: ./build
         run: |
-          ./create-dmg/create-dmg \
+          ./build/create-dmg/create-dmg \
             --volname bbmusic \
             --window-size 400 200  \
             --icon-size 100  \
@@ -46,6 +45,14 @@ jobs:
             build/bbmusic.dmg  \
             build/macos/Build/Products/Release/bbmusic.app
 
+      - name: 确定 Release Tag
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "RELEASE_TAG=${{ github.event.inputs.tag }}" >> $GITHUB_ENV
+          else
+            echo "RELEASE_TAG=${{ github.ref_name }}" >> $GITHUB_ENV
+          fi
+
       - name: 推送到 release
         uses: softprops/action-gh-release@v1
         env:
@@ -53,3 +60,4 @@ jobs:
         with:
           files: ./build/bbmusic.dmg
           token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ env.RELEASE_TAG }}

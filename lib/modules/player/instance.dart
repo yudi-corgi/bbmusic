@@ -3,19 +3,21 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:bbmusic/constants/cache_key.dart';
+import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/modules/player/const.dart';
 import 'package:bbmusic/modules/player/source.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/utils/utils.dart';
+import 'package:bot_toast/bot_toast.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _storageKeyCurrent = CacheKey.playerCurrent;
-final _storageKeyPlayerList = CacheKey.playerList;
-final _storageKeyHistoryList = CacheKey.playerHistoryList;
 final _storageKeyPlayerMode = CacheKey.playerMode;
 final _storageKeyPosition = CacheKey.playerPosition;
+final _storageKeyHistoryList = CacheKey.playerHistoryList;
 
 class BBPlayer {
   // 计时器
@@ -39,6 +41,8 @@ class BBPlayer {
   PlayerMode playerMode = PlayerMode.listLoop;
 
   late AutoCloseMusic autoClose;
+
+  final db = AppDatabase();
 
   Future<void> init() async {
     autoClose = AutoCloseMusic(onPause: () {
@@ -87,64 +91,84 @@ class BBPlayer {
     _timer?.cancel();
   }
 
+  Future<void> playError(e) async {
+    BotToast.showText(text: "播放歌曲失败：$e");
+    log("播放歌曲失败：$e");
+    // 下一首
+    // 延时 2 s 后再播放下一首
+    await Future.delayed(const Duration(seconds: 2));
+    await next();
+  }
+
   // 播放
   Future<void> play({MusicItem? music}) async {
     log('PLAY: $music');
     log('current: $current');
-    if (music != null) {
-      // 判断播放列表是否已存在
-      if (playerList.where((e) => e.id == music.id).isEmpty) {
-        // 不存在，添加到播放列表
-        addPlayerList([music]);
-      }
 
-      if (current?.id != music.id) {
-        current = music;
-        // notifyListeners();
-        _updateLocalStorage();
-        log("播放新歌曲");
-        await audio.seek(Duration.zero);
-        await _play(music: music);
-        _addPlayerHistory();
-      } else {
-        // 和 current 相等
-        if (isPlaying) {
-          // 播放中暂停
-          log("播放中暂停");
-          await audio.pause();
-        } else {
-          // 暂停中恢复播放
-          log("暂停中恢复播放");
-          await _play();
+    try {
+      if (music != null) {
+        // 判断播放列表是否已存在
+        if (playerList.where((e) => e.id == music.id).isEmpty) {
+          // 不存在，添加到播放列表
+          addPlayerList([music]);
         }
-      }
-    } else {
-      if (current != null) {
-        if (isPlaying) {
-          // 播放中暂停
-          log("播放中暂停");
-          await audio.pause();
-        } else {
-          // 停止中恢复播放
-          log("停止中恢复播放");
-          await _play();
-        }
-      } else {
-        // 没有播放列表
-        if (playerList.isNotEmpty) {
-          // 播放列表不为空
-          current = playerList.first;
-          // notifyListeners();
+
+        if (current?.id != music.id) {
+          current = music;
           _updateLocalStorage();
-          if (current != null) {
-            await _play(music: current);
-            _addPlayerHistory();
+          log("播放新歌曲");
+          await audio.seek(Duration.zero);
+          await _play(music: music);
+          _addPlayerHistory();
+        } else {
+          // 和 current 相等
+          if (isPlaying) {
+            // 播放中暂停
+            log("播放中暂停");
+            await audio.pause();
+          } else {
+            // 暂停中恢复播放
+            log("暂停中恢复播放");
+            await _play();
+          }
+        }
+      } else {
+        if (current != null) {
+          if (isPlaying) {
+            // 播放中暂停
+            log("播放中暂停");
+            await audio.pause();
+          } else {
+            // 停止中恢复播放
+            log("停止中恢复播放");
+            await _play();
+          }
+        } else {
+          // 没有播放列表
+          if (playerList.isNotEmpty) {
+            // 播放列表不为空
+            current = playerList.first;
+            _updateLocalStorage();
+            if (current != null) {
+              await _play(music: current);
+              _addPlayerHistory();
+            }
           }
         }
       }
+      _updateLocalStorage();
+    } catch (e) {
+      audio.stop();
+      audio.clearAudioSources();
+      final msg = "歌曲 ${music?.name ?? "未知"} 播放失败";
+      BotToast.showText(text: "$msg：$e");
+      log("$msg：$e");
+      // 下一首
+      // 延时 2 s 后再播放下一首
+      await Future.delayed(const Duration(seconds: 2));
+      await next();
     }
     // notifyListeners();
-    _updateLocalStorage();
   }
 
   // 暂停
@@ -170,13 +194,15 @@ class BBPlayer {
   }
 
   // 下一首
-  Future<void> next() async {
+  Future<void> next({bool notSeek = false}) async {
     if (current == null) return;
     if (playerMode != PlayerMode.signalLoop) {
-      await endNext();
+      await endNext(notSeek: notSeek);
     } else {
       int index = playerList.indexWhere((p) => p.id == current!.id);
-      await audio.seek(Duration.zero);
+      if (!notSeek) {
+        await audio.seek(Duration.zero);
+      }
       if (playerList.length == 1) {
         // 只有一个时就是单曲循环
         await play(music: current);
@@ -190,12 +216,14 @@ class BBPlayer {
   }
 
   // 结束播放
-  Future<void> endNext() async {
+  Future<void> endNext({bool notSeek = false}) async {
     log("播放结束");
     if (current == null) return;
 
     signalLoop() async {
-      await audio.seek(Duration.zero);
+      if (!notSeek) {
+        await audio.seek(Duration.zero);
+      }
       await play(music: current);
     }
 
@@ -213,7 +241,9 @@ class BBPlayer {
       List<MusicItem> list =
           playerList.where((p) => !_playerHistory.contains(p.id)).toList();
       int len = list.length;
-      await audio.seek(Duration.zero);
+      if (!notSeek) {
+        await audio.seek(Duration.zero);
+      }
       if (len == 0) {
         _playerHistory.clear();
         int nn = playerList.length;
@@ -233,7 +263,9 @@ class BBPlayer {
     // 列表顺序播放
     if (playerMode == PlayerMode.listOrder) {
       if (index != playerList.length - 1) {
-        await audio.seek(Duration.zero);
+        if (!notSeek) {
+          await audio.seek(Duration.zero);
+        }
         await play(music: playerList[index + 1]);
         if (!audio.playing) {
           audio.play();
@@ -243,7 +275,9 @@ class BBPlayer {
     }
     // 列表循环
     if (playerMode == PlayerMode.listLoop) {
-      await audio.seek(Duration.zero);
+      if (!notSeek) {
+        await audio.seek(Duration.zero);
+      }
       if (playerList.length == 1) {
         // 只有一个时就是单曲循环
         await signalLoop();
@@ -283,25 +317,37 @@ class BBPlayer {
   }
 
   // 添加到播放列表中
-  void addPlayerList(List<MusicItem> musics) {
+  Future<void> addPlayerList(List<MusicItem> musics) async {
     removePlayerList(musics);
     playerList.addAll(musics);
-    _updateLocalStorage();
-    // notifyListeners();
+    await db.managers.playerListEntity
+        .filter((f) => f.id.isIn(musics.map((m) => m.id)))
+        .delete();
+    await db.managers.playerListEntity.bulkCreate((o) {
+      return musics.map((m) {
+        return o(
+          id: m.id,
+          cover: Value(m.cover),
+          name: m.name,
+          duration: m.duration,
+          author: Value(m.author),
+          origin: m.origin.value,
+        );
+      });
+    });
   }
 
   // 在播放列表中移除
-  void removePlayerList(List<MusicItem> musics) {
+  Future<void> removePlayerList(List<MusicItem> musics) async {
     playerList.removeWhere((w) => musics.where((e) => e.id == w.id).isNotEmpty);
-    _updateLocalStorage();
-    // notifyListeners();
+    final ids = musics.map((m) => m.id);
+    await db.managers.playerListEntity.filter((f) => f.id.isIn(ids)).delete();
   }
 
   // 清空播放列表
-  void clearPlayerList() {
+  Future<void> clearPlayerList() async {
     playerList.clear();
-    _updateLocalStorage();
-    // notifyListeners();
+    await db.playerListEntity.deleteAll();
   }
 
   // 添加到播放历史（用于随机播放）
@@ -314,7 +360,7 @@ class BBPlayer {
 
   Future<void> _play({MusicItem? music, bool isPlay = true}) async {
     if (music != null) {
-      await audio.setAudioSource(BBMusicSource(music));
+      await audio.setAudioSources([BBMusicSource(music)]);
     }
     if (isPlay) {
       await audio.play();
@@ -348,10 +394,6 @@ class BBPlayer {
       localStorage.setStringList(
         _storageKeyHistoryList,
         _playerHistory,
-      );
-      localStorage.setStringList(
-        _storageKeyPlayerList,
-        playerList.map((e) => jsonEncode(e)).toList(),
       );
     });
   }
@@ -394,28 +436,25 @@ class BBPlayer {
       _playerHistory.addAll(h);
     }
 
-    // 播放列表
-    List<String>? pl = localStorage.getStringList(_storageKeyPlayerList);
-    if (pl != null && pl.isNotEmpty) {
-      clearPlayerList();
-      List<MusicItem> musics = [];
-      for (var e in pl) {
-        var data = jsonDecode(e) as Map<String, dynamic>;
-        musics.add(
-          MusicItem(
-            id: data['id'],
-            name: data['name'],
-            cover: data['cover'],
-            author: data['author'],
-            duration: data['duration'],
-            origin: OriginType.getByValue(data['origin']),
-          ),
-        );
-      }
-      addPlayerList(musics);
-    }
+    // 重载播放列表
+    reloadPlayerList();
+  }
 
-    // notifyListeners();
+  // 重载播放列表
+  Future<void> reloadPlayerList() async {
+    List<PlayerListEntityData> pl = await db.managers.playerListEntity.get();
+    playerList.clear();
+    final ms = pl.map((p) {
+      return MusicItem(
+        id: p.id,
+        name: p.name,
+        cover: p.cover ?? '',
+        author: p.author ?? '',
+        duration: p.duration,
+        origin: OriginType.getByValue(p.origin),
+      );
+    }).toList();
+    playerList.addAll(ms);
   }
 }
 

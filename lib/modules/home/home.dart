@@ -98,7 +98,6 @@ class _ItemCard extends StatelessWidget {
   final Function? onTap;
 
   const _ItemCard({
-    super.key,
     this.onTap,
     required this.title,
     required this.icon,
