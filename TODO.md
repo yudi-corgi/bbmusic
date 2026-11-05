@@ -4,6 +4,13 @@
 
 ## 已完成
 
+### 🔀 合并原作者 v1.5.2（9479850）
+
+- [x] 合并原作者 `dev/1.5`（v1.5.2）：drift 数据库存储、启动时数据迁移、数据同步与导入导出重写、`bili_ticket` / `b_nut`、依赖与 Android 构建升级
+- [x] 修复上游问题：本地歌单读取歌曲时误用数据库行 ID 作为歌曲 ID，导致歌曲无法播放、无法移除、「已添加」判断失效
+- [x] 修复上游问题：默认订阅地址未写入数据库，添加新地址后默认地址消失，且默认地址无法删除
+- [x] 合并后 Cookie 改为 `; ` 连接、末尾不带分号；`User-Agent` 拼写修正保留
+
 ### 🐛 BUG 修复
 
 - [x] 搜索：加载完成后状态仍为「加载中」，列表底部始终显示「加载中」（5b3e021）
@@ -95,6 +102,13 @@
 - [ ] 歌单源「测试连接」：接口新增 `testConnection()`，配置页保存前可测试
 - [ ] 网络代理支持（低优先级）：Dart 不走系统代理，国内直连 GitHub API 常常握手失败；广场默认订阅地址也在 `github.io` 上，同样受影响
 
+## 合并 v1.5.2 后待处理
+
+- [ ] **测试合并结果**：启动与数据迁移、搜索、播放（确认无 412）、我的歌单增删改、广场订阅、主题、清理缓存、导入导出
+- [ ] `AppDatabase()` 在多处各自创建实例（订阅设置页、搜索页、本地歌单源、`getMusicOrderUrl` 等），每次都新开连接，应改为全局单例
+- [ ] 本地歌单数据库版 `appendMusic` 不去重，同一首歌添加两次会出现两条
+- [ ] 设置页「清理缓存」实际只是删除了 `isSyncDB` 标记（下次启动重新同步），名称与行为不符，需要确认用途
+
 ## 遗留问题
 
 - [ ] `BiliSearchItem.fromJson` 拆分为解析搜索结果、解析视频详情两个工厂方法（`bili/types.dart`）
@@ -135,10 +149,10 @@
 - [ ] 检查更新的地址改为自己的仓库（`update_version.dart` 目前指向 `bb-music/flutter-app`）
 - [ ] `isUpdateVersion` 在两个版本号段数不同时会数组越界
 - [ ] 身份信息：Windows `CompanyName` 为 `com.example`，Android 遗留的 `MainActivity.kt`
-- [ ] Android 构建：升级 Gradle / AGP / Kotlin，修复 debug 签名配置
+- [x] Android 构建：升级 Gradle / AGP / Kotlin，修复 debug 签名配置（原作者 v1.5.2 已完成：AGP 8.2.2、Kotlin 2.3.0、Gradle 8.5）
 - [ ] Android 通知：增加 `POST_NOTIFICATIONS` 权限并在运行时申请
-- [ ] 数据导入导出：导出写文件未 `await`；导入会重复添加 GitHub 存储位置
-- [ ] 推送本地提交到 GitHub
+- [ ] 数据导入导出：原作者 v1.5.2 已重写（导出已 `await`），需验证导入是否还会重复添加 GitHub 存储位置
+- [ ] 推送到新仓库：`git push -u origin main`，然后在 GitHub 上把默认分支改为 `main`，按需删除 `master`
 
 ---
 
@@ -175,7 +189,7 @@ flowchart TB
     end
 
     subgraph 数据
-        SP[("SharedPreferences<br/>open_music_order_urls")]
+        SP[("drift 数据库<br/>open_music_order_url 表")]
         Net[("订阅地址指向的 JSON<br/>默认在 github.io 上")]
     end
 
@@ -267,7 +281,7 @@ classDiagram
         appendMusic() / updateMusic() / deleteMusic()
     }
     class UserMusicOrderForLocal {
-        SharedPreferences · umo_local
+        drift 数据库 · local_music_order / local_music_list 表
     }
     class UserMusicOrderForGithub {
         GitHub Contents API
@@ -277,7 +291,7 @@ classDiagram
         String message
     }
 
-    MusicOrderOriginSettingModel "1" *-- "n" OriginSettingItem : 配置，持久化到 cloud_music_order_setting
+    MusicOrderOriginSettingModel "1" *-- "n" OriginSettingItem : 配置，持久化到数据库 cloud_music_order 表
     MusicOrderOriginSettingModel "1" *-- "n" UserMusicOrderOriginItem : 运行时，只在内存中
     OriginSettingItem .. UserMusicOrderOriginItem : 通过 id 对应
     UserMusicOrderOriginItem --> UserMusicOrderOrigin : service
