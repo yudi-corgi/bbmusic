@@ -139,7 +139,7 @@ class _ItemCard extends StatelessWidget {
 }
 
 class _AppVersion extends StatefulWidget {
-  const _AppVersion();
+  const _AppVersion({super.key});
 
   @override
   State<_AppVersion> createState() => _AppVersionState();

@@ -71,7 +71,7 @@
 ### ⚡ 性能优化
 
 - [x] 广场：封面使用 B 站 CDN 缩略图（约 2.3MB → 2.6KB）（5b3e021）
-- [x] 搜索：结果封面使用 B 站 CDN 缩略图，加载失败时显示占位（未提交）
+- [x] 搜索：结果封面使用 B 站 CDN 缩略图，加载失败时显示占位（fb40f75）
 - [x] 我的歌单：标题栏用 `select` 只在名称变化时重建（464d7c1）
 
 ### 🔧 代码优化
@@ -84,7 +84,7 @@
 - [x] 歌单源接口新增 `checkConfig()`、`isRemote`（464d7c1）
 - [x] 歌单源标题栏抽成独立组件 `_OriginHeader`（464d7c1）
 - [x] 新增通用确认弹窗 `showConfirmDialog`（0286c24）
-- [x] 首页版本号抽成独立组件，Future 只创建一次；加载中不再显示变形的转圈，失败时不显示异常信息（未提交）
+- [x] 首页版本号抽成独立组件，Future 只创建一次；加载中不再显示变形的转圈，失败时不显示异常信息（fb40f75）
 - [x] 去掉排查问题时临时加的 `themeAnimationStyle: AnimationStyle.noAnimation`（0286c24）
 - [x] 编辑歌单页释放 `TextEditingController`，去掉 `initState` 中多余的 `setState`（20562d6）
 - [x] GitHub 配置页去掉无用的 `_timer` 字段和 `dart:async` 导入；删除未使用的全局 Dio 实例（20562d6）
