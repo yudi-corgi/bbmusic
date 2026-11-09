@@ -42,7 +42,7 @@ class BBPlayer {
 
   late AutoCloseMusic autoClose;
 
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
 
   Future<void> init() async {
     autoClose = AutoCloseMusic(onPause: () {

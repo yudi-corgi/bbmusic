@@ -17,7 +17,7 @@ const uuid = Uuid();
 class MusicOrderOriginSettingModel extends ChangeNotifier {
   List<OriginSettingItem> list = [];
   bool isInit = false;
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
 
   List<UserMusicOrderOriginItem> userMusicOrderList = [];
 

@@ -19,7 +19,9 @@ part 'database.g.dart';
   SearchHistoryEntity,
 ])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+  AppDatabase._([QueryExecutor? executor]) : super(executor ?? _openConnection());
+
+  static final AppDatabase instance = AppDatabase._();
 
   @override
   int get schemaVersion => 1;

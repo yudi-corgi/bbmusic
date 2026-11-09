@@ -35,7 +35,7 @@ class _SearchViewState extends State<SearchView> {
   final List<SearchItem> _searchItemList = [];  // 搜索结果
   List<String> _searchHistory = [];
   List<SearchSuggestItem> _searchSuggest = [];
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
 
   // 搜索事件
   void _searchHandler(bool clean) async {
@@ -461,7 +461,7 @@ class _SearchFormState extends State<_SearchForm> {
 }
 
 Future<List<String>> getSearchHistoryData() async {
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
   final list = await db.managers.searchHistoryEntity
       .orderBy((o) => o.createdAt.desc())
       .get();

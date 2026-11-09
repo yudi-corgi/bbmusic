@@ -6,7 +6,7 @@ const defaultUrls = [
 ];
 
 Future<List<String>> getMusicOrderUrl() async {
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
   final res = await db.managers.openMusicOrderUrlEntity.get();
   if (res.isEmpty) {
     // 数据库中还没有订阅地址：先写入默认地址，之后的增删都以数据库为准

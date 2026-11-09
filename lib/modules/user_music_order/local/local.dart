@@ -24,7 +24,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
   @override
   String? checkConfig() => null;
 
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
 
   Future<List<MusicOrderItem>> _loadData() async {
     final orderList = await db.managers.localMusicOrderEntity.get();

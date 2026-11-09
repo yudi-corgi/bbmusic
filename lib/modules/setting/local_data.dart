@@ -21,7 +21,7 @@ import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalDataManage {
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
   Future<Map<String, dynamic>> getData(BuildContext context) async {
     final player = Provider.of<PlayerModel>(context, listen: false);
     final orderOrigin =

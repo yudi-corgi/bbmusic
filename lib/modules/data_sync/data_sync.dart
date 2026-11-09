@@ -90,7 +90,7 @@ Future<void> dataSyncDB({
   // 是否覆盖
   bool? isReplace = false,
 }) async {
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
 
   // 同步播放列表到数据库
   if (playerList.isNotEmpty) {

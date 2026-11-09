@@ -17,7 +17,7 @@ class OpenMusicOrderConfigView extends StatefulWidget {
 
 class _OpenMusicOrderConfigViewState extends State<OpenMusicOrderConfigView> {
   List<String> _list = [];
-  final db = AppDatabase();
+  final db = AppDatabase.instance;
   final TextEditingController _controller = TextEditingController();
 
   @override
