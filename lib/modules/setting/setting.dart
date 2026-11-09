@@ -1,11 +1,14 @@
-import 'package:bbmusic/constants/cache_key.dart';
+import 'package:bbmusic/components/dialog/confirm_dialog.dart';
+import 'package:bbmusic/modules/player/source.dart';
 import 'package:bbmusic/modules/setting/local_data.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/list_view.dart';
 import 'package:bbmusic/modules/setting/theme/model.dart';
 import 'package:bbmusic/modules/setting/theme/view.dart';
+import 'package:bbmusic/utils/logs.dart';
+import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final LocalDataManage localDataManage = LocalDataManage();
@@ -133,8 +136,22 @@ class SettingView extends StatelessWidget {
             leading: const Icon(Icons.cleaning_services),
             iconColor: colorScheme.primary,
             onTap: () async {
-              final localStorage = await SharedPreferences.getInstance();
-              localStorage.remove(CacheKey.isSyncDB);
+
+              final confirmed = await showConfirmDialog(context, title: "清理缓存", content: "已缓存的歌曲和封面需要重新下载，确定清理吗？", confirmText: "清理");
+              if (!confirmed) {
+                return;
+              }
+
+              try {
+                PaintingBinding.instance.imageCache.clear(); // 清理图片（解码后 Dart 内存）
+                await DefaultCacheManager().emptyCache();    // 清理图片（解码前磁盘缓存，CachedNetworkImage）
+                await audioCacheManage.emptyCache();         // 清理音频
+                
+                BotToast.showText(text: '缓存已清理');
+              } catch (e) {
+                logs.e("缓存清理失败", error: e);
+                BotToast.showText(text: "部分缓存正在使用，未能完全清理");
+              }
             },
           ),
         ],
