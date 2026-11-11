@@ -2,6 +2,7 @@ import 'package:bbmusic/database/uuid.dart';
 import 'package:drift/drift.dart';
 
 // 本地歌单音乐列表
+@TableIndex(name: 'uk_local_music_list_order_music', columns: {#orderId, #musicId}, unique: true)
 class LocalMusicListEntity extends Table {
   @override
   String get tableName => 'local_music_list';

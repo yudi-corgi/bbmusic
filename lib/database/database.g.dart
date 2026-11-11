@@ -2107,6 +2107,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $PlayerListEntityTable(this);
   late final $SearchHistoryEntityTable searchHistoryEntity =
       $SearchHistoryEntityTable(this);
+  late final Index ukLocalMusicListOrderMusic = Index(
+      'uk_local_music_list_order_music',
+      'CREATE UNIQUE INDEX uk_local_music_list_order_music ON local_music_list (order_id, music_id)');
+  late final Index ukOpenMusicOrderUrl = Index('uk_open_music_order_url',
+      'CREATE UNIQUE INDEX uk_open_music_order_url ON open_music_order_url (url)');
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2117,7 +2122,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         localMusicListEntity,
         openMusicOrderUrlEntity,
         playerListEntity,
-        searchHistoryEntity
+        searchHistoryEntity,
+        ukLocalMusicListOrderMusic,
+        ukOpenMusicOrderUrl
       ];
 }
 

@@ -4,6 +4,7 @@ import 'package:bbmusic/constants/cache_key.dart';
 import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/database/uuid.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
+import 'package:bbmusic/modules/user_music_order/local/constants.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/utils/logs.dart';
 import 'package:drift/drift.dart';
@@ -152,11 +153,15 @@ Future<void> dataSyncDB({
     }
 
     // 同步云端歌单列表到数据库
-    if (cloudMusicOrder.isNotEmpty) {
+    // 「本地」由 MusicOrderOriginSettingModel.load() 在内存中插入，不落库
+    final cloudList = cloudMusicOrder
+        .where((p) => p.name != LocalOriginConst.name)
+        .toList();
+    if (cloudList.isNotEmpty) {
       if (isReplace == true) {
         await db.managers.cloudMusicOrderEntity.delete();
       }
-      for (var p in cloudMusicOrder) {
+      for (var p in cloudList) {
         await db.managers.cloudMusicOrderEntity.create(
           (o) {
             return o(

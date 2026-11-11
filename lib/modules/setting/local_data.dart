@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalDataManage {
   final db = AppDatabase.instance;
+
   Future<Map<String, dynamic>> getData(BuildContext context) async {
     final player = Provider.of<PlayerModel>(context, listen: false);
     final orderOrigin =
@@ -135,13 +136,13 @@ class LocalDataManage {
 
       File file = File(outputFile);
       await file.writeAsString(jsonStr);
-      BotToast.showText(text: '已导出到文件 $outputFile');
+      BotToast.showText(text: '已导出到文件 $outputFile\n文件包含 GitHub Token，请勿分享给他人');
     } else {
       final downloadDir = await getDownloadDir();
       String filePath = path.join(downloadDir!.path, "export_$now.json");
       File file = File(filePath);
       await file.writeAsString(jsonStr);
-      BotToast.showText(text: '已导出到文件 $filePath');
+      BotToast.showText(text: '已导出到文件 $filePath\n文件包含 GitHub Token，请勿分享给他人');
     }
   }
 
