@@ -4,11 +4,8 @@ import 'package:bbmusic/modules/user_music_order/local/constants.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
-import 'package:uuid/uuid.dart';
 
 import '../common.dart';
-
-const uuid = Uuid();
 
 class UserMusicOrderForLocal implements UserMusicOrderOrigin {
   @override
@@ -98,38 +95,23 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     });
     if (data.musicList.isNotEmpty) {
       for (var m in data.musicList) {
-        await db.managers.localMusicListEntity.create((o) {
-          return o(
-            id: generateUUID(),
-            orderId: musicOrder.id,
-            musicId: m.id,
-            name: m.name,
-            cover: Value(m.cover),
-            author: Value(m.author),
-            duration: m.duration,
-            origin: m.origin.value,
-          );
-        });
+        await db.managers.localMusicListEntity.create(
+          (o) {
+            return o(
+              id: generateUUID(),
+              orderId: musicOrder.id,
+              musicId: m.id,
+              name: m.name,
+              cover: Value(m.cover),
+              author: Value(m.author),
+              duration: m.duration,
+              origin: m.origin.value,
+            );
+          }, 
+          mode: InsertMode.insertOrIgnore
+        );
       }
     }
-    final list = await _loadData();
-
-    // 判断歌单是否已存在
-    if (list.where((e) => e.name == data.name).isNotEmpty) {
-      throw const OriginException('歌单已存在');
-    }
-    String id = uuid.v4();
-    list.add(
-      MusicOrderItem(
-        id: id,
-        name: data.name,
-        cover: data.cover,
-        desc: data.desc,
-        author: data.author,
-        musicList: data.musicList,
-      ),
-    );
-    await getList();
   }
 
   @override
@@ -200,18 +182,21 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
       throw const OriginException('歌单不存在');
     }
     for (var m in musics) {
-      await db.managers.localMusicListEntity.create((o) {
-        return o(
-          id: generateUUID(),
-          orderId: orderID,
-          musicId: m.id,
-          name: m.name,
-          cover: Value(m.cover),
-          author: Value(m.author),
-          duration: m.duration,
-          origin: m.origin.value,
-        );
-      });
+      await db.managers.localMusicListEntity.create(
+        (o) {
+          return o(
+            id: generateUUID(),
+            orderId: orderID,
+            musicId: m.id,
+            name: m.name,
+            cover: Value(m.cover),
+            author: Value(m.author),
+            duration: m.duration,
+            origin: m.origin.value,
+          );
+        },
+        mode: InsertMode.insertOrIgnore,
+      );
     }
   }
 
