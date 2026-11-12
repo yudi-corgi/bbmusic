@@ -5,6 +5,7 @@ import 'package:bbmusic/constants/cache_key.dart';
 import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/modules/data_sync/data_sync.dart';
 import 'package:bbmusic/modules/download/model.dart';
+import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/modules/open_music_order/utils.dart';
 import 'package:bbmusic/modules/player/model.dart';
 import 'package:bbmusic/modules/search/search.dart';
@@ -208,12 +209,20 @@ class LocalDataManage {
 
   // 导入
   import(BuildContext context) async {
+
+    // 在第一个 await 之前取出 Model，之后就不需要再用 context
+    final player = Provider.of<PlayerModel>(context, listen: false);
+    final originModel = Provider.of<MusicOrderOriginSettingModel>(context, listen: false);
+    final openModel = Provider.of<OpenMusicOrderModel>(context, listen: false);
+
+    // 导入 json 文件
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ["json"],
     );
+    if (result == null) return;
 
-    if (result != null) {
+    try {
       // 获取文件内容
       File file = File(result.files.single.path!);
       String content = await file.readAsString();
@@ -222,43 +231,30 @@ class LocalDataManage {
       }
       // json 转 map
       Map<String, dynamic> data = jsonDecode(content);
-      // 播放列表
-      final playerList = data[CacheKey.playerList] as List<dynamic>;
-      // 搜索历史
-      final searchHistory = data[CacheKey.searchHistory] as List<dynamic>;
-      // 歌单广场地址
-      final openMusicOrderUrls =
-          data[CacheKey.openMusicOrderUrls] as List<dynamic>;
-      // 云端歌单列表
-      final cloudMusicOrderList =
-          data[CacheKey.cloudMusicOrderSetting] as List<dynamic>;
-      // 本地歌单列表
-      final localMusicOrderList =
-          data[CacheKey.localMusicOrderList] as List<dynamic>;
+      // 局部函数，用于提取数据后转为列表
+      List<dynamic> listOf(String key) => (data[key] as List<dynamic>?) ?? [];
 
-      try {
-        await dataSyncDB(
-          playerList: playerList.map((p) => MusicItem.fromJson(p)).toList(),
-          searchHistory: searchHistory.map((e) => e.toString()).toList(),
-          openMusicOrderUrls:
-              openMusicOrderUrls.map((e) => e.toString()).toList(),
-          cloudMusicOrder: cloudMusicOrderList
-              .map((p) => OriginSettingItem.fromJson(p))
-              .toList(),
-          localMusicOrder: localMusicOrderList
-              .map((p) => MusicOrderItem.fromJson(p))
-              .toList(),
-        );
-        if (context.mounted) {
-          final player = Provider.of<PlayerModel>(context, listen: false);
-          await player.reloadPlayerList();
-        }
+      await dataSyncDB(
+        // 播放列表
+        playerList: listOf(CacheKey.playerList).map((p) => MusicItem.fromJson(p)).toList(), 
+        // 搜索历史
+        searchHistory: listOf(CacheKey.searchHistory).map((p) => p.toString()).toList(), 
+        // 歌单广场地址
+        openMusicOrderUrls: listOf(CacheKey.openMusicOrderUrls).map((p) => p.toString()).toList(), 
+        // 云端歌单列表
+        cloudMusicOrder: listOf(CacheKey.cloudMusicOrderSetting).map((p) => OriginSettingItem.fromJson(p)).toList(), 
+        // 本地歌单列表
+        localMusicOrder: listOf(CacheKey.localMusicOrderList).map((p) => MusicOrderItem.fromJson(p)).toList(),
+      );
 
-        BotToast.showText(text: "导入成功");
-      } catch (e) {
-        BotToast.showText(text: "导入失败");
-        logs.e('导入失败', error: e);
-      }
+      await player.reloadPlayerList();
+      await originModel.reload();
+      openModel.reload();
+
+      BotToast.showText(text: "导入成功");
+    } catch (e) {
+      BotToast.showText(text: "导入失败");
+      logs.e('导入失败', error: e);
     }
   }
 }

@@ -97,6 +97,13 @@ class MusicOrderOriginSettingModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 重新从数据库加载（导入数据后调用）
+  Future<void> reload() async {
+    await load();
+    await initUserMusicOrderList();
+    notifyListeners();
+  }
+ 
   OriginSettingItem? id2OriginInfo(String id) {
     return list.where((o) => o.id == id).firstOrNull;
   }

@@ -4,6 +4,8 @@ import 'package:bbmusic/constants/cache_key.dart';
 import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/database/uuid.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
+import 'package:bbmusic/modules/user_music_order/github/constants.dart';
+import 'package:bbmusic/modules/user_music_order/github/github.dart';
 import 'package:bbmusic/modules/user_music_order/local/constants.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/utils/logs.dart';
@@ -147,7 +149,7 @@ Future<void> dataSyncDB({
               url: p,
             );
           },
-          mode: InsertMode.replace,
+          mode: InsertMode.insertOrIgnore,
         );
       }
     }
@@ -161,7 +163,17 @@ Future<void> dataSyncDB({
       if (isReplace == true) {
         await db.managers.cloudMusicOrderEntity.delete();
       }
+      // 已有存储位置的身份键，用来跳过重复的（必须在上面的清空之后查询）
+      final existing = await db.managers.cloudMusicOrderEntity.get();
+      final keys = existing
+          .map((e) => _originKey(e.origin, jsonDecode(e.config)))
+          .toSet();
       for (var p in cloudList) {
+
+        // 若已包含，则跳过
+        if (!keys.add(_originKey(p.name, p.config))) continue;
+
+        // 创建云端歌单
         await db.managers.cloudMusicOrderEntity.create(
           (o) {
             return o(
@@ -183,38 +195,68 @@ Future<void> dataSyncDB({
         await db.managers.localMusicListEntity.delete();
       }
       for (var data in localMusicOrder) {
-        final info = await db.managers.localMusicOrderEntity.createReturning((o) {
-          return o(
-            id: generateUUID(),
-            name: data.name,
-            desc: Value(data.desc),
-            cover: Value(data.cover),
-            author: Value(data.author),
-          );
-        });
-        final musicList = data.musicList;
+        
+        // 同名歌单：歌曲合并进已有的歌单，否则新建
+        final sameName = await db.managers.localMusicOrderEntity.filter((f) => f.name.equals(data.name)).get();
+
+        final String orderId;
+        if (sameName.isNotEmpty) {
+          // 获取同名歌单 ID
+          orderId = sameName.first.id;
+        } else {
+          // 不存在则新建
+          final info = await db.managers.localMusicOrderEntity.createReturning((o) {
+            return o(
+              id: generateUUID(),
+              name: data.name,
+              desc: Value(data.desc),
+              cover: Value(data.cover),
+              author: Value(data.author),
+            );
+          });
+          orderId = info.id;
+        }
 
         // 关联歌曲与歌单
-        if (musicList.isNotEmpty) {
-          for (var m in musicList) {
-            await db.managers.localMusicListEntity.create(
-              (o) {
-                return o(
-                  id: generateUUID(),
-                  orderId: info.id,
-                  musicId: m.id,
-                  name: m.name,
-                  duration: m.duration,
-                  cover: Value(m.cover),
-                  author: Value(m.author),
-                  origin: m.origin.value,
-                );
-              },
-              mode: InsertMode.replace,
-            );
-          }
+        for (var m in data.musicList) {
+          await db.managers.localMusicListEntity.create(
+            (o) {
+              return o(
+                id: generateUUID(),
+                orderId: orderId,
+                musicId: m.id,
+                name: m.name,
+                duration: m.duration,
+                cover: Value(m.cover),
+                author: Value(m.author),
+                origin: m.origin.value,
+              );
+            },
+            mode: InsertMode.insertOrIgnore,
+          );
         }
       }
     }
   });
+}
+
+// 根据歌单配置组装唯一键，用于判重
+String _originKey(String origin, Map<String, dynamic> config) {
+  
+  // GitHub 源
+  if (origin == GithubOriginConst.name) {
+    // 仓库地址
+    final repoUrl = '${config[GithubOriginConst.configFieldRepoUrl] ?? ''}';
+    final repo = RepoInfo.format(repoUrl);
+    return [
+      origin,
+      // 仓库地址规范成 owner/repo，GitHub 的用户名和仓库名不区分大小写
+      repo == null ? repoUrl.trim() : '${repo.owner}/${repo.repo}'.toLowerCase(),
+      '${config[GithubOriginConst.configFieldBranch] ?? ''}'.trim(),
+      '${config[GithubOriginConst.configFieldFilepath] ?? ''}'.trim(),
+    ].join('|');
+  }
+
+  // 其他类型，没有专门的规则，用完整配置比较
+  return '$origin|${jsonEncode(config)}';
 }
