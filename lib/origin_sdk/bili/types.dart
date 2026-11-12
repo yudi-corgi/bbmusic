@@ -90,7 +90,7 @@ class BiliSearchItem extends SearchItem {
     super.type,
   });
   
-  /// 此方法不再使用，原本是用于对搜索结果、结果分 P 列表的解析转化，现在拆分成两个方法：fromSearchJson、fromDetailJson
+  @Deprecated("已拆分为 fromSearchJson 和 fromDetailJson")
   factory BiliSearchItem.fromJson(Map<String, dynamic> json) {
     final String aid = json['aid'].toString();
     final String bvid = json['bvid'];
