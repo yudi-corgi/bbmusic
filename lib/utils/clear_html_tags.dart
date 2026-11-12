@@ -21,11 +21,18 @@ int duration2seconds(String durationStr) {
   return minutes * 60 + seconds;
 }
 
-/// 将 mm:ss 格式的时间转换为 秒
+/// 将秒数转换为时长文本：不足 1 小时显示 mm:ss，达到 1 小时显示 hh:mm:ss
 String seconds2duration(int seconds) {
-  int minutes = (seconds / 60).floor();
-  int remainingSeconds = seconds % 60;
-  String minutesStr = minutes.toString().padLeft(2, '0');
-  String secondsStr = remainingSeconds.toString().padLeft(2, '0');
-  return '$minutesStr:$secondsStr';
+  final h = seconds ~/ 3600;
+  final m = seconds % 3600 ~/ 60;
+  final s = seconds % 60;
+
+  final mm = m.toString().padLeft(2, '0');
+  final ss = s.toString().padLeft(2, '0');
+
+  if (h == 0) {
+    return '$mm:$ss';
+  }
+
+  return '${h.toString().padLeft(2, '0')}:$mm:$ss';
 }

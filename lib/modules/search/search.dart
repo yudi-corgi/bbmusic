@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bbmusic/components/sheet/bottom_sheet.dart';
 import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
+import 'package:bbmusic/utils/clear_html_tags.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
@@ -300,7 +301,7 @@ class _SearchViewState extends State<SearchView> {
         final item = _searchItemList[index];
         String cover = item.cover;
         String name = item.name;
-        final List<String> tags = [item.origin.name, item.author];
+        final List<String> tags = [item.origin.name, item.author, seconds2duration(item.duration)];
         if (cover.startsWith("//")) {
           cover = "http:$cover";
         }
