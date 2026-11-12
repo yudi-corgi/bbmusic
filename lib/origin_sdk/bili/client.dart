@@ -284,7 +284,7 @@ class BiliClient implements OriginService {
       Uri.parse(url).replace(queryParameters: query).toString(),
     );
     final data = response.data['data'];
-    return BiliSearchItem.fromJson(data);
+    return BiliSearchItem.fromDetailJson(data);
   }
 
   // 搜索建议

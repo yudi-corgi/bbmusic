@@ -65,7 +65,7 @@ class BiliSearchResponse extends SearchResponse {
     List<BiliSearchItem> itemList = [];
     for (var j in result) {
       if (j['type'] != 'ketang') {
-        itemList.add(BiliSearchItem.fromJson(j));
+        itemList.add(BiliSearchItem.fromSearchJson(j));
       }
     }
     return BiliSearchResponse(
@@ -89,6 +89,8 @@ class BiliSearchItem extends SearchItem {
     super.musicList,
     super.type,
   });
+  
+  /// 此方法不再使用，原本是用于对搜索结果、结果分 P 列表的解析转化，现在拆分成两个方法：fromSearchJson、fromDetailJson
   factory BiliSearchItem.fromJson(Map<String, dynamic> json) {
     final String aid = json['aid'].toString();
     final String bvid = json['bvid'];
@@ -142,6 +144,63 @@ class BiliSearchItem extends SearchItem {
       musicList: musicList,
     );
   }
+
+  /// 解析「搜索列表」接口里的一项：只有基本信息，没有分 P 列表
+  factory BiliSearchItem.fromSearchJson(Map<String, dynamic> json) {
+    final String aid = json['aid'].toString();
+    final String bvid = json['bvid'];
+
+    return BiliSearchItem(
+      id: BiliId(aid: aid, bvid: bvid).decode(),
+      cover: json['pic'],
+      // 标题里带有关键词高亮用的 HTML 标签
+      name: clearHtmlTags(json['title']),
+      // 搜索接口的时长是 "分:秒" 格式的字符串
+      duration: json['duration'] is String
+          ? duration2seconds(json['duration'])
+          : json['duration'],
+      author: json['author'] ?? "",
+      origin: OriginType.bili,
+      musicList: [],
+    );
+  }
+
+  /// 解析「视频详情」接口：带分 P 列表，据此判断是单曲还是歌单
+  factory BiliSearchItem.fromDetailJson(Map<String, dynamic> json) {
+    final String aid = json['aid'].toString();
+    final String bvid = json['bvid'];
+
+    // 每个分 P 是一首歌，歌曲 ID 里要带上这一 P 的 cid
+    final List<MusicItem> musicList = [
+      for (final p in json['pages'] ?? [])
+        MusicItem(
+          id: BiliId(aid: aid, bvid: bvid, cid: p['cid']?.toString()).decode(),
+          cover: p['first_frame'] ?? "",
+          name: p['part'],
+          duration: p['duration'],
+          author: '',
+          origin: OriginType.bili,
+        ),
+    ];
+
+    // 只有一个分 P 的是单曲，ID 用这一 P 的（带 cid，才能取到播放地址）；
+    // 多个分 P 的是歌单，ID 用视频本身的
+    final isSingle = musicList.isNotEmpty && json['videos'] <= 1;
+
+    return BiliSearchItem(
+      id: isSingle
+          ? musicList.first.id
+          : BiliId(aid: aid, bvid: bvid).decode(),
+      cover: json['pic'],
+      name: clearHtmlTags(json['title']),
+      duration: json['duration'],
+      author: json['author'] ?? "",
+      origin: OriginType.bili,
+      type: isSingle ? SearchType.music : SearchType.order,
+      musicList: musicList,
+    );
+  }
+
 }
 
 class BiliMusicDetail extends MusicDetail {

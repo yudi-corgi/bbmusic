@@ -114,9 +114,10 @@
 
 ## 遗留问题
 
-- [ ] `BiliSearchItem.fromJson` 拆分为解析搜索结果、解析视频详情两个工厂方法（`bili/types.dart`）
+- [x] `BiliSearchItem.fromJson` 拆分为 `fromSearchJson`（搜索列表项）和 `fromDetailJson`（视频详情，含分 P）两个工厂方法；旧方法暂时保留未删（HASH_A）
+- [x] 搜索结果显示时长；`seconds2duration` 达到 1 小时显示为 `hh:mm:ss`，并更正写反的注释（HASH_B）
 - [ ] Dio 统一封装：超时、B 站业务错误码与风控处理，清理重复和未使用的 Dio 实例
-- [x] 旧版 `primaryColor`、`hintColor`、`disabledColor`、`hoverColor`、`cardColor` 迁移到 `colorScheme`：播放器按钮、歌曲菜单标题、播放列表计数、存储位置标题栏、播放卡片背景（HASH_A）
+- [x] 旧版 `primaryColor`、`hintColor`、`disabledColor`、`hoverColor`、`cardColor` 迁移到 `colorScheme`：播放器按钮、歌曲菜单标题、播放列表计数、存储位置标题栏、播放卡片背景（200f6c9）
 - [ ] 歌单源加载失败时在源下方显示错误，而不是弹出提示（注意未监听的 Future 失败问题）
 - [ ] 窗口变高时搜索结果自动补齐（`ScrollMetricsNotification`，可选）
 - [ ] 广场按订阅地址分组显示，标明歌单来自哪个订阅地址（低优先级）
