@@ -350,6 +350,18 @@ class BBPlayer {
     await db.playerListEntity.deleteAll();
   }
 
+  // 重置播放器：停止播放，卸载音频，清空当前歌曲和播放历史
+  // 播放列表不在这里处理，由 clearPlayerList / reloadPlayerList 负责
+  Future<void> reset() async {
+    // 停止播放并释放解码器
+    await audio.stop();
+    // 卸载已加载的音频
+    await audio.clearAudioSources();
+    current = null;
+    _playerHistory.clear();
+    _updateLocalStorage();
+  }
+
   // 添加到播放历史（用于随机播放）
   void _addPlayerHistory() {
     if (current != null) {

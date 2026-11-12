@@ -103,6 +103,12 @@ class PlayerModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 重置播放器：停止播放并清空当前歌曲
+  Future<void> reset() async {
+    await _playerHandler?.player.reset();
+    notifyListeners();
+  }
+
   void togglePlayDoneAutoClose() {
     _playerHandler?.player.autoClose.togglePlayDoneAutoClose();
     notifyListeners();

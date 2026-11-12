@@ -129,6 +129,7 @@
 - [ ] 音频缓存没有大小上限（有效期 100 年）
 - [ ] `BBPlayer._updateLocalStorage` 防抖时间写成了微秒
 - [ ] `PlayerModel.init` 的 `playerHandler` 与 `playerService` 是同一个对象，重复传入
+- [ ] `BBPlayer.reset()` 之后，Android 通知栏的播放控件是否还显示旧歌曲（Windows 上 audio_service 不生效，未验证）
 
 ## 下载
 
@@ -154,8 +155,8 @@
 - [ ] 身份信息：Windows `CompanyName` 为 `com.example`，Android 遗留的 `MainActivity.kt`
 - [x] Android 构建：升级 Gradle / AGP / Kotlin，修复 debug 签名配置（原作者 v1.5.2 已完成：AGP 8.2.2、Kotlin 2.3.0、Gradle 8.5）
 - [ ] Android 通知：增加 `POST_NOTIFICATIONS` 权限并在运行时申请
-- [x] 导入去重（合并语义，不覆盖已有数据）：订阅地址和歌单内歌曲靠唯一索引跳过，存储位置按「类型 + 仓库 + 分支 + 文件路径」判断，本地歌单同名则合并歌曲；导入后刷新播放列表、存储位置与广场；文件格式不对时提示导入失败（HASH_A）
-- [ ] 设置页增加「清除所有数据」：删除歌单、播放列表、广场订阅等，恢复到初始状态
+- [x] 导入去重（合并语义，不覆盖已有数据）：订阅地址和歌单内歌曲靠唯一索引跳过，存储位置按「类型 + 仓库 + 分支 + 文件路径」判断，本地歌单同名则合并歌曲；导入后刷新播放列表、存储位置与广场；文件格式不对时提示导入失败（1b6c9aa）
+- [x] 设置页增加「清除所有数据」：重置播放器，清空六张表，清理图片与音频缓存，并刷新相关页面；广场会自动恢复默认订阅（HASH_A）
 - [ ] 推送到新仓库：`git push -u origin main`，然后在 GitHub 上把默认分支改为 `main`，按需删除 `master`
 
 ---

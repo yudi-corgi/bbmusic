@@ -1,5 +1,4 @@
 import 'package:bbmusic/components/dialog/confirm_dialog.dart';
-import 'package:bbmusic/modules/player/source.dart';
 import 'package:bbmusic/modules/setting/local_data.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/list_view.dart';
 import 'package:bbmusic/modules/setting/theme/model.dart';
@@ -7,7 +6,6 @@ import 'package:bbmusic/modules/setting/theme/view.dart';
 import 'package:bbmusic/utils/logs.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -143,15 +141,20 @@ class SettingView extends StatelessWidget {
               }
 
               try {
-                PaintingBinding.instance.imageCache.clear(); // 清理图片（解码后 Dart 内存）
-                await DefaultCacheManager().emptyCache();    // 清理图片（解码前磁盘缓存，CachedNetworkImage）
-                await audioCacheManage.emptyCache();         // 清理音频
-                
+                await localDataManage.clearCache();
                 BotToast.showText(text: '缓存已清理');
               } catch (e) {
                 logs.e("缓存清理失败", error: e);
                 BotToast.showText(text: "部分缓存正在使用，未能完全清理");
               }
+            },
+          ),
+          ListTile(
+            title: const Text("清除所有数据"),
+            leading: const Icon(Icons.delete_forever),
+            iconColor: colorScheme.error,
+            onTap: () {
+              localDataManage.clearAll(context);
             },
           ),
         ],

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bbmusic/components/dialog/confirm_dialog.dart';
 import 'package:bbmusic/constants/cache_key.dart';
 import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/modules/data_sync/data_sync.dart';
@@ -8,6 +9,7 @@ import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/modules/open_music_order/utils.dart';
 import 'package:bbmusic/modules/player/model.dart';
+import 'package:bbmusic/modules/player/source.dart';
 import 'package:bbmusic/modules/search/search.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/user_music_order/local/constants.dart';
@@ -16,6 +18,7 @@ import 'package:bbmusic/utils/logs.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:path/path.dart' as path;
@@ -257,4 +260,65 @@ class LocalDataManage {
       logs.e('导入失败', error: e);
     }
   }
+
+  // 清除所有数据，恢复到初始状态
+  clearAll(BuildContext context) async {
+    // 在第一个 await 之前取出 Model，之后就不需要再用 context
+    final player = Provider.of<PlayerModel>(context, listen: false);
+    final originModel = Provider.of<MusicOrderOriginSettingModel>(context, listen: false);
+    final openModel = Provider.of<OpenMusicOrderModel>(context, listen: false);
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '清除所有数据',
+      content: '将删除本机的播放列表、搜索历史、广场订阅、歌单存储位置、本地歌单，'
+          '以及图片和音频缓存，且无法恢复。\n'
+          'GitHub 仓库中的歌单不受影响。建议先导出数据备份。',
+      confirmText: '清除',
+      destructive: true,
+    );
+    if (!confirmed) return;
+
+    try {
+      // 重置播放器：停止播放并清空当前歌曲
+      await player.reset();
+
+      // 事务操作，删除数据表数据
+      await db.transaction(() async {
+        await db.managers.playerListEntity.delete();
+        await db.managers.searchHistoryEntity.delete();
+        await db.managers.openMusicOrderUrlEntity.delete();
+        await db.managers.cloudMusicOrderEntity.delete();
+        await db.managers.localMusicListEntity.delete();
+        await db.managers.localMusicOrderEntity.delete();
+      });
+
+      // 本地缓存清除并通知各个页面重新读取数据
+      await player.reloadPlayerList();
+      await originModel.reload();
+      openModel.reload();
+    } catch (e) {
+      BotToast.showText(text: '清除失败');
+      logs.e('清除所有数据失败', error: e);
+      return;
+    }
+
+    // 数据已经清除，缓存清理失败不影响结果，只是提示不同
+    try {
+      await clearCache();
+      BotToast.showText(text: '已清除所有数据');
+    } catch (e) {
+      BotToast.showText(text: '数据已清除，部分缓存正在使用，未能清理');
+      logs.e('缓存清理失败', error: e);
+    }
+
+  }
+
+  // 清理缓存
+  Future<void> clearCache() async {
+    PaintingBinding.instance.imageCache.clear(); // 清理图片（解码后 Dart 内存）
+    await DefaultCacheManager().emptyCache();    // 清理图片（解码前磁盘缓存，CachedNetworkImage）
+    await audioCacheManage.emptyCache();         // 清理音频
+  }
+
 }
