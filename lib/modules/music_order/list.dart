@@ -167,11 +167,16 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
         title: const Text('删除歌单'),
         icon: Icon(Icons.delete_outline, color: colorScheme.error),
         onPressed: () async {
+          
+          var content = '确定要删除歌单「${item.name}」吗？';
+          if (item.musicList.isNotEmpty) {
+            content += '歌单中的 ${item.musicList.length} 首歌曲也将一起删除。';
+          }
 
           final confirmed = await showConfirmDialog(
             context,
             title: '删除歌单',
-            content: '确定要删除歌单「${item.name}」吗？歌单中的 ${item.musicList.length} 首歌曲也将一起删除。',
+            content: content,
             confirmText: '删除',
             destructive: true,
           );
