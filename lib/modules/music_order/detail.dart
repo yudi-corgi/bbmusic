@@ -81,7 +81,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
         title: Text(
           item.name,
           style: TextStyle(
-            color: Theme.of(context).hintColor,
+            color: colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.bold,
             overflow: TextOverflow.ellipsis,
           ),

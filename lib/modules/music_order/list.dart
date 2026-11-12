@@ -387,7 +387,7 @@ class _OriginHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: 50,
-      color: Theme.of(context).hoverColor,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
       child: Row(
         children: [

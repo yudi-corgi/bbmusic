@@ -116,7 +116,7 @@
 
 - [ ] `BiliSearchItem.fromJson` 拆分为解析搜索结果、解析视频详情两个工厂方法（`bili/types.dart`）
 - [ ] Dio 统一封装：超时、B 站业务错误码与风控处理，清理重复和未使用的 Dio 实例
-- [ ] 旧版 `primaryColor`、`secondaryHeaderColor` 迁移到 `colorScheme`（歌曲列表项已完成，剩播放器等）
+- [x] 旧版 `primaryColor`、`hintColor`、`disabledColor`、`hoverColor`、`cardColor` 迁移到 `colorScheme`：播放器按钮、歌曲菜单标题、播放列表计数、存储位置标题栏、播放卡片背景（HASH_A）
 - [ ] 歌单源加载失败时在源下方显示错误，而不是弹出提示（注意未监听的 Future 失败问题）
 - [ ] 窗口变高时搜索结果自动补齐（`ScrollMetricsNotification`，可选）
 - [ ] 广场按订阅地址分组显示，标明歌单来自哪个订阅地址（低优先级）
@@ -156,7 +156,7 @@
 - [x] Android 构建：升级 Gradle / AGP / Kotlin，修复 debug 签名配置（原作者 v1.5.2 已完成：AGP 8.2.2、Kotlin 2.3.0、Gradle 8.5）
 - [ ] Android 通知：增加 `POST_NOTIFICATIONS` 权限并在运行时申请
 - [x] 导入去重（合并语义，不覆盖已有数据）：订阅地址和歌单内歌曲靠唯一索引跳过，存储位置按「类型 + 仓库 + 分支 + 文件路径」判断，本地歌单同名则合并歌曲；导入后刷新播放列表、存储位置与广场；文件格式不对时提示导入失败（1b6c9aa）
-- [x] 设置页增加「清除所有数据」：重置播放器，清空六张表，清理图片与音频缓存，并刷新相关页面；广场会自动恢复默认订阅（HASH_A）
+- [x] 设置页增加「清除所有数据」：重置播放器，清空六张表，清理图片与音频缓存，并刷新相关页面；广场会自动恢复默认订阅（91f9e62）
 - [ ] 推送到新仓库：`git push -u origin main`，然后在 GitHub 上把默认分支改为 `main`，按需删除 `master`
 
 ---

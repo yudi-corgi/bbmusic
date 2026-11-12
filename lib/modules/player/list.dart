@@ -44,7 +44,7 @@ class PlayerList extends StatelessWidget {
                             "${player.playerList.length}首歌曲",
                             style: TextStyle(
                               fontSize: 12,
-                              color: Theme.of(context).disabledColor,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           )
                         ],
@@ -102,7 +102,7 @@ void showItemSheet(BuildContext context, MusicItem data) {
       title: Text(
         data.name,
         style: TextStyle(
-          color: Theme.of(context).hintColor,
+          color: colorScheme.onSurfaceVariant,
           fontWeight: FontWeight.bold,
           overflow: TextOverflow.ellipsis,
         ),

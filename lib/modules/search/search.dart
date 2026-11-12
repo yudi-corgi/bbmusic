@@ -118,7 +118,7 @@ class _SearchViewState extends State<SearchView> {
         title: Text(
           music.name,
           style: TextStyle(
-            color: Theme.of(context).hintColor,
+            color: colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.bold,
             overflow: TextOverflow.ellipsis,
           ),

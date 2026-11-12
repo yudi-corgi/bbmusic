@@ -71,7 +71,7 @@ class PlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color primaryColor = Theme.of(context).primaryColor;
+    Color primaryColor = Theme.of(context).colorScheme.primary;
 
     return Consumer<PlayerModel>(
       builder: (context, player, child) {
@@ -110,7 +110,7 @@ class PrevButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color primaryColor = Theme.of(context).primaryColor;
+    Color primaryColor = Theme.of(context).colorScheme.primary;
 
     return Consumer<PlayerModel>(
       builder: (context, player, child) {
@@ -137,7 +137,7 @@ class NextButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color primaryColor = Theme.of(context).primaryColor;
+    Color primaryColor = Theme.of(context).colorScheme.primary;
 
     return Consumer<PlayerModel>(
       builder: (context, player, child) {
@@ -164,7 +164,7 @@ class PlayerListButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color primaryColor = Theme.of(context).primaryColor;
+    Color primaryColor = Theme.of(context).colorScheme.primary;
 
     return Consumer<PlayerModel>(
       builder: (context, player, child) {
@@ -191,7 +191,7 @@ class ModeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color primaryColor = Theme.of(context).primaryColor;
+    Color primaryColor = Theme.of(context).colorScheme.primary;
 
     return Consumer<PlayerModel>(
       builder: (context, player, child) {
