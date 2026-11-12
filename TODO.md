@@ -114,12 +114,14 @@
 
 ## 遗留问题
 
-- [x] `BiliSearchItem.fromJson` 拆分为 `fromSearchJson`（搜索列表项）和 `fromDetailJson`（视频详情，含分 P）两个工厂方法；旧方法暂时保留未删（HASH_A）
-- [x] 搜索结果显示时长；`seconds2duration` 达到 1 小时显示为 `hh:mm:ss`，并更正写反的注释（HASH_B）
+- [x] `BiliSearchItem.fromJson` 拆分为 `fromSearchJson`（搜索列表项）和 `fromDetailJson`（视频详情，含分 P）两个工厂方法；旧方法暂时保留未删（d8e8606）
+- [x] 搜索结果显示时长；`seconds2duration` 达到 1 小时显示为 `hh:mm:ss`，并更正写反的注释（a839f8d）
 - [ ] Dio 统一封装：超时、B 站业务错误码与风控处理，清理重复和未使用的 Dio 实例
 - [x] 旧版 `primaryColor`、`hintColor`、`disabledColor`、`hoverColor`、`cardColor` 迁移到 `colorScheme`：播放器按钮、歌曲菜单标题、播放列表计数、存储位置标题栏、播放卡片背景（200f6c9）
 - [ ] 歌单源加载失败时在源下方显示错误，而不是弹出提示（注意未监听的 Future 失败问题）
-- [ ] 窗口变高时搜索结果自动补齐（`ScrollMetricsNotification`，可选）
+- [x] 窗口变高时搜索结果自动补齐（`ScrollMetricsNotification`）；搜索历史增加标题和清空按钮；搜索历史、搜索建议底部留出播放条的高度（HASH_A）
+- [ ] 待验证（B 站风控解除后）：窗口拉高后搜索结果自动补齐；点击单 P / 多 P 视频进入详情（`fromDetailJson`）
+- [ ] 待验证（Android 真机）：键盘弹出时搜索历史可以滚动，最后一行不被播放条遮挡（滚动容器是二开时加的，原作者版本没有）
 - [ ] 广场按订阅地址分组显示，标明歌单来自哪个订阅地址（低优先级）
 - [ ] 播放、搜索根据 `MusicItem.origin` 选择对应的音源，目前固定使用 `BiliClient`（低优先级，扩展其他音源时再做）
 

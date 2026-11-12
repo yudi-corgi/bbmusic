@@ -7,7 +7,7 @@ import 'package:bbmusic/utils/clear_html_tags.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:bbmusic/components/text_tags/tags.dart';
 import 'package:bbmusic/modules/music_order/detail.dart';
@@ -191,6 +191,12 @@ class _SearchViewState extends State<SearchView> {
     await getSearchHistory();
   }
 
+  // 清空搜索历史
+  clearSearchHistory() async {
+    await db.managers.searchHistoryEntity.delete();
+    await getSearchHistory();
+  }
+
   @override
   void dispose() {
     _debounceTimer?.cancel();
@@ -215,49 +221,86 @@ class _SearchViewState extends State<SearchView> {
 
   // 构建搜索历史
   Widget buildSearchHistory() {
+
+    if (_searchHistory.isEmpty) {
+      return const SizedBox();
+    }
+
+    final colorScheme = Theme.of(context).colorScheme;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: _searchHistory.map((keyword) {
-          return InkWell(
-            borderRadius: const BorderRadius.all(Radius.circular(4)),
-            onTap: () {
-              _keywordController.text = keyword;
-              _searchHandler(true);
-            },
-            onLongPress: () {
-              openBottomSheet(
-                context,
-                [
-                  SheetItem(
-                    title: const Text("删除"),
-                    onPressed: () {
-                      updateSearchHistory(keyword, isDelete: true);
-                    },
+      // 底部留出播放条的高度，最后几行才能滚动到播放条上方
+      padding: const EdgeInsets.only(left: 10, right: 10, top: 10, bottom: 100),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 标题和清空按钮
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Text(
+                    '搜索历史',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ],
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.only(
-                top: 6,
-                bottom: 6,
-                left: 12,
-                right: 12,
+                ),
               ),
-              child: Text(keyword),
-            ),
-          );
-        }).toList(),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, size: 20),
+                color: colorScheme.onSurfaceVariant,
+                onPressed: clearSearchHistory,
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: _searchHistory.map((keyword) {
+              return InkWell(
+                borderRadius: const BorderRadius.all(Radius.circular(4)),
+                onTap: () {
+                  _keywordController.text = keyword;
+                  _searchHandler(true);
+                },
+                onLongPress: () {
+                  openBottomSheet(
+                    context,
+                    [
+                      SheetItem(
+                        title: const Text("删除"),
+                        onPressed: () {
+                          updateSearchHistory(keyword, isDelete: true);
+                        },
+                      ),
+                    ],
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.only(
+                    top: 6,
+                    bottom: 6,
+                    left: 12,
+                    right: 12,
+                  ),
+                  child: Text(keyword),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
+
   }
 
   // 构建搜索建议
   Widget buildSearchSuggest() {
     return ListView(
+      padding: const EdgeInsets.only(bottom: 100),
       children: _searchSuggest.map((item) {
         // 渲染 html
         return ListTile(
@@ -282,57 +325,63 @@ class _SearchViewState extends State<SearchView> {
       return buildSearchHistory();
     }
 
-    return ListView.builder(
-      controller: _scrollController,
-      padding: const EdgeInsets.only(bottom: 100),
-      itemCount: _searchItemList.length + 1,
-      itemBuilder: (ctx, index) {
-        if (_searchItemList.isEmpty) {
-          return null;
-        }
-        if (index == _searchItemList.length) {
-          return SizedBox(
-            height: 40,
-            child: Center(
-              child: _loading ? const Text("加载中") : _hasMore ? const SizedBox() : const Text("到底了"),
-            ),
-          );
-        }
-        final item = _searchItemList[index];
-        String cover = item.cover;
-        String name = item.name;
-        final List<String> tags = [item.origin.name, item.author, seconds2duration(item.duration)];
-        if (cover.startsWith("//")) {
-          cover = "http:$cover";
-        }
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) {
+        _checkLoadMore();
+        return false;
+      },
+      child: ListView.builder(
+        controller: _scrollController,
+        padding: const EdgeInsets.only(bottom: 100),
+        itemCount: _searchItemList.length + 1,
+        itemBuilder: (ctx, index) {
+          if (_searchItemList.isEmpty) {
+            return null;
+          }
+          if (index == _searchItemList.length) {
+            return SizedBox(
+              height: 40,
+              child: Center(
+                child: _loading ? const Text("加载中") : _hasMore ? const SizedBox() : const Text("到底了"),
+              ),
+            );
+          }
+          final item = _searchItemList[index];
+          String cover = item.cover;
+          String name = item.name;
+          final List<String> tags = [item.origin.name, item.author, seconds2duration(item.duration)];
+          if (cover.startsWith("//")) {
+            cover = "http:$cover";
+          }
 
-        return ListTile(
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(4.0),
-            child: CachedNetworkImage(
-              imageUrl: thumbUrl(cover),
-              width: 50,
-              height: 50,
-              fit: BoxFit.cover,
-              errorWidget: (context, url, error) => Container(
+          return ListTile(
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(4.0),
+              child: CachedNetworkImage(
+                imageUrl: thumbUrl(cover),
                 width: 50,
                 height: 50,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                fit: BoxFit.cover,
+                errorWidget: (context, url, error) => Container(
+                  width: 50,
+                  height: 50,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                ),
               ),
             ),
-          ),
-          title: Text(
-            name,
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-          ),
-          subtitle: TextTags(tags: tags),
-          trailing: _openingId == item.id 
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) 
-              : null,
-          onTap: () => _onItemTap(item),
-        );
-      },
+            title: Text(
+              name,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+            subtitle: TextTags(tags: tags),
+            trailing: _openingId == item.id 
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) 
+                : null,
+            onTap: () => _onItemTap(item),
+          );
+        },
+      )
     );
   }
 
