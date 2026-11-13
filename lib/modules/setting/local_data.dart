@@ -122,7 +122,7 @@ class LocalDataManage {
     final data = await getDataForDB();
     final String jsonStr;
 
-    // 导出包含歌单存储位置，则加密文件
+    // 导出包含云端歌单配置，则加密文件
     if (options.includeOrigin) {
       final plainText = jsonEncode(data);
       final cancel = BotToast.showLoading();
@@ -135,7 +135,7 @@ class LocalDataManage {
         cancel();
       }
     } else {
-      // 不含存储位置：文件里没有 Token，明文导出，可以直接分享
+      // 不含云端歌单配置：文件里没有 Token，明文导出，可以直接分享
       data.remove(CacheKey.cloudMusicOrderSetting);
       jsonStr = jsonEncode(data);
     }
@@ -321,7 +321,7 @@ class LocalDataManage {
     final confirmed = await showConfirmDialog(
       context,
       title: '清除所有数据',
-      content: '将删除本机的播放列表、搜索历史、广场订阅、歌单存储位置、本地歌单，'
+      content: '将删除本机的播放列表、搜索历史、广场订阅、云端歌单配置、本地歌单，'
           '以及图片和音频缓存，且无法恢复。\n'
           'GitHub 仓库中的歌单不受影响。建议先导出数据备份。',
       confirmText: '清除',

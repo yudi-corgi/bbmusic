@@ -46,7 +46,7 @@ class AppDatabase extends _$AppDatabase {
       onUpgrade: (m, from, to) async {
         await transaction(() async {
           if (from < 2) {
-            // 旧版把「本地」存储位置也写进了表里，它应该只存在于内存中
+            // 旧版把「本地」也写进了云端歌单的表里，它应该只存在于内存中
             await customStatement(
               "DELETE FROM cloud_music_order WHERE origin = 'local'",
             );

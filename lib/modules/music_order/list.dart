@@ -111,7 +111,7 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
   _formItemHandler(MusicOrderItem? data) {
     if (!widget.umo.service.canUse()) {
       BotToast.showSimpleNotification(
-        title: "该存储位置暂不可用，请先完善配置",
+        title: "该云端歌单暂不可用，请先完善配置",
       );
       return;
     }
@@ -237,7 +237,7 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
 
   Widget _emptyBuild() {
     return _cardBuild([
-      const Text('该存储位置还没有配置完成'),
+      const Text('该云端歌单还没有配置完成'),
       const SizedBox(width: 12),
       TextButton(
         onPressed: () {

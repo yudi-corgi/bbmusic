@@ -41,7 +41,7 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
     }
     if (!widget.umoService!.canUse()) {
       BotToast.showSimpleNotification(
-        title: "该存储位置暂不可用，请先完善配置",
+        title: "该云端歌单暂不可用，请先完善配置",
       );
       return;
     }

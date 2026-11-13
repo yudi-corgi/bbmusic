@@ -72,6 +72,7 @@
 - [x] 歌曲列表：正在播放时显示音频波形图标，暂停时显示播放图标（0286c24）
 - [x] 添加到歌单：已包含该歌曲的歌单标为「已添加」并禁用（20562d6）
 - [x] 两种「歌单源」同名易混淆：界面文字改为「订阅地址」（广场）和「存储位置」（我的歌单）（2b7528f）
+- [x] 「歌单存储」「存储位置」统一改称「云端歌单」，与代码里的 `cloud_music_order` 命名一致：设置入口、设置页标题、未配置提示、导出选项、清除数据的确认文案（HASH_A）
 - [x] 广场订阅设置：输入地址校验、防止重复添加、删除前确认（2b7528f）
 - [x] 底部菜单：「添加到歌单」使用深橙色爱心，删除歌单、从歌单中移除使用错误色；歌单菜单补充图标（0286c24、20562d6）
 
@@ -98,7 +99,7 @@
 
 ## 我的歌单
 
-- [x] 导出文件里的 Token 不再是明文：导出时可选是否包含歌单存储位置（默认不包含）；包含时必须设置密码，整个文件用 PBKDF2 + AES-256-GCM 加密，导入时输入密码解密。数据库里的 Token 仍是明文，属于本机数据，不做处理（5b48f17 之后的修订提交）
+- [x] 导出文件里的 Token 不再是明文：导出时可选是否包含歌单存储位置（默认不包含）；包含时必须设置密码，整个文件用 PBKDF2 + AES-256-GCM 加密，导入时输入密码解密。数据库里的 Token 仍是明文，属于本机数据，不做处理（10c8458）
 - [ ] 歌单源「测试连接」：接口新增 `testConnection()`，配置页保存前可测试
 - [ ] 网络代理支持（低优先级）：Dart 不走系统代理，国内直连 GitHub API 常常握手失败；广场默认订阅地址也在 `github.io` 上，同样受影响
 
@@ -185,7 +186,7 @@
 |---|---|---|
 | 广场、订阅地址 | `open_music_order/` | `OpenMusicOrder*`、`getMusicOrderUrl` / `setMusicOrderUrl` |
 | 我的歌单 | `music_order/` | `UserMusicOrderView`、`UserMusicOrderList`、`MusicOrderDetail` |
-| 歌单存储（本地 / GitHub） | `user_music_order/`、`setting/music_order_origin/` | `UserMusicOrderOrigin*`、`MusicOrderOriginSetting*`、`OriginSettingItem` |
+| 云端歌单（GitHub 等；另有内置的「本地」） | `user_music_order/`、`setting/music_order_origin/` | `UserMusicOrderOrigin*`、`MusicOrderOriginSetting*`、`OriginSettingItem` |
 | 歌单、歌曲 | `origin_sdk/origin_types.dart` | `MusicOrderItem`、`MusicItem` |
 
 `setting/music_order_origin/model.dart` 原名 `mode.dart`，已更正。
@@ -227,24 +228,24 @@ flowchart TB
 ```mermaid
 flowchart TB
     Home["首页 · 我的歌单"] --> View
-    Setting["设置 · 歌单存储设置"] --> OriginSetting
+    Setting["设置 · 云端歌单设置"] --> OriginSetting
     Menu["各处底部菜单 · 添加到歌单"] --> Collect
 
     subgraph 页面
         View["UserMusicOrderView<br/><i>music_order/list.dart</i>"]
         Collect["collectToMusicOrder<br/>添加到歌单弹窗<br/><i>music_order/utils.dart</i>"]
         UList["UserMusicOrderList<br/>Consumer 订阅"]
-        Item["_MusicOrderListItemView<br/>每个存储位置一组<br/>FutureBuilder(umo.list)"]
+        Item["_MusicOrderListItemView<br/>本地和每个云端歌单各一组<br/>FutureBuilder(umo.list)"]
         Header["_OriginHeader<br/>标题栏 · select 订阅名称"]
         Detail["MusicOrderDetail<br/>歌单详情（可编辑）"]
         EditOrder["EditMusicOrder<br/>新建 / 修改歌单"]
         EditMusic["EditMusic<br/>修改歌曲名称"]
-        OriginSetting["MusicOrderOriginSetting<br/>歌单存储设置页<br/><i>setting/music_order_origin/list_view.dart</i>"]
-        ConfigView["ConfigView<br/>存储位置配置页"]
+        OriginSetting["MusicOrderOriginSetting<br/>云端歌单设置页<br/><i>setting/music_order_origin/list_view.dart</i>"]
+        ConfigView["ConfigView<br/>云端歌单配置页"]
         GithubForm["GithubConfigView<br/>GitHub 配置表单"]
     end
 
-    Model(["MusicOrderOriginSettingModel<br/>list：存储位置配置<br/>userMusicOrderList：运行时对象<br/><i>setting/music_order_origin/model.dart</i>"])
+    Model(["MusicOrderOriginSettingModel<br/>list：云端歌单配置<br/>userMusicOrderList：运行时对象<br/><i>setting/music_order_origin/model.dart</i>"])
 
     View --> UList
     Collect -- "collectModalStyle: true" --> UList
@@ -264,7 +265,7 @@ flowchart TB
     Detail -. "read · loadSignal" .-> Model
 ```
 
-### 我的歌单：存储位置的类结构
+### 我的歌单：本地与云端歌单的类结构
 
 ```mermaid
 classDiagram

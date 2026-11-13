@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 导出选项：是否包含歌单存储位置，以及加密用的密码
+/// 导出选项：是否包含云端歌单配置，以及加密用的密码
 typedef ExportOptions = ({bool includeOrigin, String password});
 
 /// 导出选项弹窗：点「导出」返回所选的选项；取消或点击遮罩关闭，返回 null
@@ -32,7 +32,7 @@ class _ExportDialogState extends State<_ExportDialog> {
 
   void _submit() {
     final password = _passwordController.text;
-    // 包含存储位置时，文件里有 Token，必须设置密码
+    // 包含云端歌单配置时，文件里有 Token，必须设置密码
     if (_includeOrigin && password.isEmpty) {
       setState(() => _error = '请输入密码');
       return;
@@ -54,7 +54,7 @@ class _ExportDialogState extends State<_ExportDialog> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('包含歌单存储位置'),
+              title: const Text('包含云端歌单配置'),
               subtitle: const Text('含 GitHub Token，导出的文件会用密码加密'),
               value: _includeOrigin,
               onChanged: (value) {

@@ -22,7 +22,7 @@ class _MusicOrderOriginSettingState extends State<MusicOrderOriginSetting> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('歌单存储'),
+        title: const Text('云端歌单'),
       ),
       body: Consumer<MusicOrderOriginSettingModel>(
         builder: (context, store, child) {
@@ -73,7 +73,7 @@ class _MusicOrderOriginSettingState extends State<MusicOrderOriginSetting> {
               ...userMusicOrderOrigin.values.map((e) {
                 final data = e();
                 return SheetItem(
-                  title: Text('添加 ${data.cname} 存储'),
+                  title: Text('添加 ${data.cname} 云端歌单'),
                   icon: Icon(data.icon),
                   hidden: data.name == LocalOriginConst.name,
                   onPressed: () {

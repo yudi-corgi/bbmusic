@@ -163,7 +163,7 @@ Future<void> dataSyncDB({
       if (isReplace == true) {
         await db.managers.cloudMusicOrderEntity.delete();
       }
-      // 已有存储位置的身份键，用来跳过重复的（必须在上面的清空之后查询）
+      // 已有云端歌单的身份键，用来跳过重复的（必须在上面的清空之后查询）
       final existing = await db.managers.cloudMusicOrderEntity.get();
       final keys = existing
           .map((e) => _originKey(e.origin, jsonDecode(e.config)))
