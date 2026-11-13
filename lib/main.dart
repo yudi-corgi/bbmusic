@@ -96,8 +96,10 @@ class App extends StatelessWidget {
             builder: (context, child) {
 
               final colorScheme = Theme.of(context).colorScheme;
-              // 消息提示框的默认配置
+              // 提示框持续时间
               BotToast.defaultOption.text.duration = const Duration(seconds: 5);
+              // 提示框位置，(-1, 1)，0 表示垂直居中，1 则是屏幕底端
+              BotToast.defaultOption.text.align = const Alignment(0, 0.7);
               BotToast.defaultOption.text.contentColor = colorScheme.inverseSurface;
               BotToast.defaultOption.text.textStyle = TextStyle(
                 fontSize: 12,

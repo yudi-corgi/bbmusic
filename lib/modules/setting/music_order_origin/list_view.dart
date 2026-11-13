@@ -111,9 +111,7 @@ class _ConfigViewState extends State<ConfigView> {
   final TextEditingController _subNameController = TextEditingController();
   Map<String, dynamic> _config = {};
 
-  UserMusicOrderOrigin get originInfo {
-    return userMusicOrderOrigin[widget.name]!();
-  }
+  late final UserMusicOrderOrigin originInfo = userMusicOrderOrigin[widget.name]!();
 
   @override
   void initState() {
@@ -169,26 +167,52 @@ class _ConfigViewState extends State<ConfigView> {
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(20),
-        child: FilledButton(
-          onPressed: () async {
-            // 校验配置
-            if (!await _saveHandler()) return;
-            if (context.mounted) {
-              final store = Provider.of<MusicOrderOriginSettingModel>(
-                context,
-                listen: false,
-              );
-              if (widget.value == null) {
-                store.add(widget.name, _subNameController.text, _config);
-              } else {
-                store.update(
-                    widget.value!.id, _subNameController.text, _config);
-              }
-              Navigator.of(context).pop();
-            }
-          },
-          child: widget.value == null ? const Text("保 存") : const Text("更 新"),
-        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,    // 横向把子组件拉伸到撑满
+          children: [
+            OutlinedButton(
+              onPressed: () async {
+                // 校验配置
+                if (!await _saveHandler()) return;
+
+                final cancel = BotToast.showLoading();
+                try {
+                  await originInfo.getList();
+                  BotToast.showText(text: '连接成功');
+                } on OriginException catch (e) {
+                  BotToast.showText(text: e.message);
+                } catch (e) {
+                  BotToast.showText(text: '连接失败，请稍后重试');
+                } finally {
+                  cancel();
+                }
+              },
+              child: const Text("测试连接"),
+            ),
+            const SizedBox(height: 10),
+            FilledButton(
+              onPressed: () async {
+                // 校验配置
+                if (!await _saveHandler()) return;
+                if (context.mounted) {
+                  final store = Provider.of<MusicOrderOriginSettingModel>(
+                    context,
+                    listen: false,
+                  );
+                  if (widget.value == null) {
+                    store.add(widget.name, _subNameController.text, _config);
+                  } else {
+                    store.update(
+                        widget.value!.id, _subNameController.text, _config);
+                  }
+                  Navigator.of(context).pop();
+                }
+              },
+              child: widget.value == null ? const Text("保 存") : const Text("更 新"),
+            ),
+          ]
+        )
       ),
     );
   }
