@@ -116,7 +116,7 @@
 
 - [x] `BiliSearchItem.fromJson` 拆分为 `fromSearchJson`（搜索列表项）和 `fromDetailJson`（视频详情，含分 P）两个工厂方法；旧方法保留并标记 `@Deprecated`（d8e8606）
 - [x] 搜索结果显示时长；`seconds2duration` 达到 1 小时显示为 `hh:mm:ss`，并更正写反的注释（a839f8d）
-- [x] Dio 清理与统一超时：删除两个未使用的实例；新增 `createDio()`（连接 10 秒、接收间隔 15 秒），所有请求改用它；下载用的实例改为私有（HASH_A）
+- [x] Dio 清理与统一超时：删除两个未使用的实例；新增 `createDio()`（连接 10 秒、接收间隔 15 秒），所有请求改用它；下载用的实例改为私有（1493729）
 - [ ] Dio 后续：整理 B 站的三处请求（`getBNut`、`getBiliTicket` 的请求头，拦截器用 `handler.reject`、检查重复提示）
 - [ ] 排查 B 站风控：每次请求都重新获取 `b_nut` / `buvid3`，与缓存的 `buvid4`、`bili_ticket` 搭配使用，可能被判定为异常（需在风控解除后对比验证）
 - [x] 旧版 `primaryColor`、`hintColor`、`disabledColor`、`hoverColor`、`cardColor` 迁移到 `colorScheme`：播放器按钮、歌曲菜单标题、播放列表计数、存储位置标题栏、播放卡片背景（200f6c9）

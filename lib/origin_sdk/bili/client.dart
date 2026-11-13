@@ -80,12 +80,12 @@ class BiliClient implements OriginService {
             BotToast.showText(
                 text:
                     '请求失败: ${response.statusCode} ${response.statusMessage} ${response.data}');
-            throw DioException(
+            return handler.reject(DioException(
               requestOptions: response.requestOptions,
               response: response,
               error: logData,
               type: DioExceptionType.badResponse,
-            );
+            ));
           }
 
           if (response.data is! Map) {
@@ -102,25 +102,25 @@ class BiliClient implements OriginService {
               'bili: 请求失败',
               error: logData,
             );
-            throw DioException(
+            return handler.reject(DioException(
               requestOptions: response.requestOptions,
               response: response,
               error: logData,
               type: DioExceptionType.badResponse,
-            );
+            ));
           }
-          if (resData['v_voucher'] != null) {
+          if (resData is Map && resData['v_voucher'] != null) {
             BotToast.showText(text: '请求失败，触发风控，请稍后重试');
             logs.e(
               'bili: 请求失败, 触发风控',
               error: logData,
             );
-            throw DioException(
+            return handler.reject(DioException(
               requestOptions: response.requestOptions,
               response: response,
               error: logData,
               type: DioExceptionType.badResponse,
-            );
+            ));
           }
           return handler.next(response);
         },
