@@ -5,8 +5,6 @@ import 'package:bbmusic/modules/user_music_order/github/config_view.dart';
 import 'package:bbmusic/modules/user_music_order/github/constants.dart';
 import 'package:bbmusic/modules/user_music_order/github/types.dart';
 import 'package:bbmusic/utils/http.dart';
-import 'package:bbmusic/utils/logs.dart';
-import 'package:bot_toast/bot_toast.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
@@ -116,19 +114,9 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
     if (!canUse()) {
       return [];
     }
-    try {
-      await _initFile();
-      final res = await _loadData();
-      return res.content;
-    } on OriginException catch (e) {
-      logs.e("获取歌单列表失败", error: e);
-      BotToast.showText(text: e.message);
-      return [];
-    } catch (e) {
-      logs.e("获取歌单列表失败", error: e);
-      BotToast.showText(text: "获取歌单列表失败");
-      return [];
-    }
+    await _initFile();
+    final res = await _loadData();
+    return res.content;
   }
 
   Future _update(List<MusicOrderItem> list, String message, String sha) async {

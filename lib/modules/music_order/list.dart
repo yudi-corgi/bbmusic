@@ -216,24 +216,22 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
     );
   }
 
-  Widget _errorBuild() {
+  Widget _errorBuild(Object? error) {
+
+    final colorScheme = Theme.of(context).colorScheme;
+    // 已知的错误直接显示原因，其他情况给一个通用的说法
+    final message = error is OriginException ? error.message : '歌单数据获取失败';
+
     return _cardBuild([
-      const Text('歌单数据获取失败'),
-      const SizedBox(height: 20),
-      // TextButton(
-      //     onPressed: () {
-      //       // final settingWidget = widget.umo.service.configBuild();
-      //       // if (settingWidget != null) {
-      //       //   Navigator.of(context).push(
-      //       //     MaterialPageRoute(
-      //       //       builder: (context) {
-      //       //         return settingWidget;
-      //       //       },
-      //       //     ),
-      //       //   );
-      //       // }
-      //     },
-      //     child: const Text('重试'))
+      Icon(Icons.error_outline, size: 18, color: colorScheme.error),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          message,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: colorScheme.onSurfaceVariant),
+        )
+      ),
     ]);
   }
 
@@ -358,8 +356,8 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
         if (snap.hasData) {
           return _container(_listBuild(snap.data!), refreshing: refreshing);     // 有数据就显示，哪怕正在重新加载
         }
-        if (snap.hasError) {
-          return _container(_errorBuild());
+        if (snap.hasError && !refreshing) {
+          return _container(_errorBuild(snap.error));
         }
         // 没有数据、正在加载：远程源显示转圈，本地源留出同样的高度，什么都不显示
         return _container(widget.umo.service.isRemote ? _loading : const SizedBox(height: 60), refreshing: refreshing);

@@ -117,16 +117,17 @@
 - [x] `BiliSearchItem.fromJson` 拆分为 `fromSearchJson`（搜索列表项）和 `fromDetailJson`（视频详情，含分 P）两个工厂方法；旧方法保留并标记 `@Deprecated`（d8e8606）
 - [x] 搜索结果显示时长；`seconds2duration` 达到 1 小时显示为 `hh:mm:ss`，并更正写反的注释（a839f8d）
 - [x] Dio 清理与统一超时：删除两个未使用的实例；新增 `createDio()`（连接 10 秒、接收间隔 15 秒），所有请求改用它；下载用的实例改为私有（1493729）
-- [ ] Dio 后续：整理 B 站的三处请求（`getBNut`、`getBiliTicket` 的请求头，拦截器用 `handler.reject`、检查重复提示）
+- [x] B 站拦截器用 `handler.reject` 代替 `throw`，请求失败时不再重复弹提示（7377ac9）；`getBNut`、`getBiliTicket` 的 User-Agent 与主请求统一（751b33a，尝试性改动）
 - [ ] 排查 B 站风控：每次请求都重新获取 `b_nut` / `buvid3`，与缓存的 `buvid4`、`bili_ticket` 搭配使用，可能被判定为异常（需在风控解除后对比验证）
 - [x] 旧版 `primaryColor`、`hintColor`、`disabledColor`、`hoverColor`、`cardColor` 迁移到 `colorScheme`：播放器按钮、歌曲菜单标题、播放列表计数、存储位置标题栏、播放卡片背景（200f6c9）
-- [ ] 歌单源加载失败时在源下方显示错误，而不是弹出提示（注意未监听的 Future 失败问题）
+- [x] 歌单存储位置加载失败时，在该位置下方显示具体原因，不再弹提示后显示「还没有歌单」；用标题栏的刷新按钮重试（HASH_A）
 - [x] 窗口变高时搜索结果自动补齐（`ScrollMetricsNotification`）；搜索历史增加标题和清空按钮；搜索历史、搜索建议底部留出播放条的高度（45461e5）
 - [ ] 广场按订阅地址分组显示，标明歌单来自哪个订阅地址（低优先级）
 - [ ] 播放、搜索根据 `MusicItem.origin` 选择对应的音源，目前固定使用 `BiliClient`（低优先级，扩展其他音源时再做）
 
 ## 待测试
 
+- [ ] 观察几天：统一 B 站请求的 User-Agent 之后（751b33a），风控出现的频率是否下降；明显变多则 `git revert 751b33a`。另需验证缓存过期后能正常取到 `bili_ticket`
 - [ ] B 站风控解除后：窗口拉高后搜索结果自动补齐；点击单 P / 多 P 视频进入详情（`fromDetailJson`）
 - [ ] Android 真机：键盘弹出时搜索历史可以滚动，最后一行不被播放条遮挡（滚动容器是二开时加的，原作者版本没有）
 
