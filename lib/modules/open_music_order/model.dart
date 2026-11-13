@@ -1,15 +1,13 @@
 import 'package:bbmusic/modules/open_music_order/utils.dart';
+import 'package:bbmusic/utils/http.dart';
 import 'package:bot_toast/bot_toast.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
-
-final dio = Dio();
 
 class OpenMusicOrderModel extends ChangeNotifier {
   final List<MusicOrderItem> dataList = [];
   bool loading = true;
-  final dio = Dio();
+  final dio = createDio();
 
   // 加载
   Future<void> load() async {

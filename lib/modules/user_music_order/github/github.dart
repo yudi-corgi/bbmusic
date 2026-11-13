@@ -4,6 +4,7 @@ import 'package:bbmusic/icons/icon.dart';
 import 'package:bbmusic/modules/user_music_order/github/config_view.dart';
 import 'package:bbmusic/modules/user_music_order/github/constants.dart';
 import 'package:bbmusic/modules/user_music_order/github/types.dart';
+import 'package:bbmusic/utils/http.dart';
 import 'package:bbmusic/utils/logs.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dio/dio.dart';
@@ -16,10 +17,7 @@ import '../common.dart';
 const uuid = Uuid();
 
 class UserMusicOrderForGithub implements UserMusicOrderOrigin {
-  final dio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 10),  // 建立连接的超时
-    receiveTimeout: const Duration(seconds: 15),  // 等待响应数据的超时
-  ));
+  final dio = createDio();
 
   @override
   String name = GithubOriginConst.name;

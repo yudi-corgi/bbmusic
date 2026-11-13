@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bbmusic/utils/http.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 
@@ -28,7 +29,7 @@ Future<String> getBiliTicket(String? csrf) async {
     'csrf': csrf ?? '',
   };
 
-  final dio = Dio();
+  final dio = createDio();
   final response = await dio.post(
     url,
     queryParameters: params,

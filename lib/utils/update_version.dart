@@ -1,3 +1,4 @@
+import 'package:bbmusic/utils/http.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 // 检查更新版本
 updateAppVersion() async {
-  final dio = Dio();
+  final dio = createDio();
   try {
     final resp = await dio.get(
       "https://api.github.com/repos/bb-music/flutter-app/releases/latest",

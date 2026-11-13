@@ -5,11 +5,8 @@ import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/utils/utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
-final dio = Dio();
 
 class OpenMusicOrderListView extends StatefulWidget {
   const OpenMusicOrderListView({super.key});

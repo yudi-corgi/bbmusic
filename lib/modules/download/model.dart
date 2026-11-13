@@ -4,6 +4,7 @@ import 'package:bbmusic/modules/download/types.dart';
 import 'package:bbmusic/modules/player/source.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/origin_sdk/service.dart';
+import 'package:bbmusic/utils/http.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:file_picker/file_picker.dart';
 
-final dio = Dio();
+final _dio = createDio();
 
 class DownloadModel extends ChangeNotifier {
   // 下载列表
@@ -80,7 +81,7 @@ Future<String> _downloadForDesktop(
   // 从网络下载
   final m = await service.getMusicUrl(music.id);
 
-  await dio.download(
+  await _dio.download(
     m.url,
     addr,
     options: Options(headers: m.headers),
@@ -119,7 +120,7 @@ Future<String> _downloadForAndroid(
   } else {
     // 没有缓存文件，从网络下载
     final m = await service.getMusicUrl(music.id);
-    await dio.download(
+    await _dio.download(
       m.url,
       savePath,
       options: Options(headers: m.headers),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bbmusic/utils/http.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:bbmusic/origin_sdk/bili/utils.dart';
 import 'package:bbmusic/utils/logs.dart';
@@ -23,7 +24,7 @@ const _cacheVersionKey = 'bili_cache_version';
 const _cacheVersionValue = '4';
 
 class BiliClient implements OriginService {
-  final dio = Dio();
+  final dio = createDio();
 
   SignData? signData;
   SpiData? spiData;
@@ -227,7 +228,7 @@ class BiliClient implements OriginService {
         DateTime.now().difference(_bNutCacheTime!).inSeconds < 1) {
       return _bNutCache;
     }
-    final response = await Dio().get("https://www.bilibili.com/");
+    final response = await createDio().get("https://www.bilibili.com/");
     if (response.statusCode == 200) {
       // 获取响应头中的 Set-Cookie 字段中 的 b_nut
       final setCookie = response.headers["Set-Cookie"];
