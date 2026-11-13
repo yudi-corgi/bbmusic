@@ -11,7 +11,7 @@ import './sign.dart';
 import './types.dart';
 import './ticket.dart';
 
-const _userAgent =
+const biliUserAgent =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const _referer = "https://www.bilibili.com/";
 const _cacheCreatedAtKey = "bili_catch_created_at";
@@ -36,7 +36,7 @@ class BiliClient implements OriginService {
   DateTime? _bNutCacheTime;
 
   BiliClient() {
-    dio.options.headers["User-Agent"] = _userAgent;
+    dio.options.headers["User-Agent"] = biliUserAgent;
     dio.options.headers["Referer"] = _referer;
     // dio.options.headers['Origin'] = "https://space.bilibili.com";
     dio.interceptors.add(
@@ -228,7 +228,10 @@ class BiliClient implements OriginService {
         DateTime.now().difference(_bNutCacheTime!).inSeconds < 1) {
       return _bNutCache;
     }
-    final response = await createDio().get("https://www.bilibili.com/");
+    final response = await createDio().get(
+      "https://www.bilibili.com/",
+      options: Options(headers: {"User-Agent": biliUserAgent}),
+    );
     if (response.statusCode == 200) {
       // 获取响应头中的 Set-Cookie 字段中 的 b_nut
       final setCookie = response.headers["Set-Cookie"];

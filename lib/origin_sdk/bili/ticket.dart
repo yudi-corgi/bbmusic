@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bbmusic/origin_sdk/bili/client.dart' show biliUserAgent;
 import 'package:bbmusic/utils/http.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
@@ -35,8 +36,8 @@ Future<String> getBiliTicket(String? csrf) async {
     queryParameters: params,
     options: Options(
       headers: {
-        'User-Agent':
-            'Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0',
+        'User-Agent': biliUserAgent,
+            // 'Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0',
       },
     ),
   );
