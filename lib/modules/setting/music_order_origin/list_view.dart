@@ -70,12 +70,14 @@ class _MusicOrderOriginSettingState extends State<MusicOrderOriginSetting> {
           child: const Text("新增"),
           onPressed: () {
             openBottomSheet(context, [
-              ...userMusicOrderOrigin.values.map((e) {
-                final data = e();
+              // 「本地」是内置的，不需要添加：先按名称过滤掉，再生成菜单项
+              ...userMusicOrderOrigin.entries
+                  .where((e) => e.key != LocalOriginConst.name)
+                  .map((e) {
+                final data = e.value();
                 return SheetItem(
                   title: Text('添加 ${data.cname} 云端歌单'),
                   icon: Icon(data.icon),
-                  hidden: data.name == LocalOriginConst.name,
                   onPressed: () {
                     navigator.push(
                       MaterialPageRoute(
