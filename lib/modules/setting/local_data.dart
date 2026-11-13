@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:bbmusic/components/dialog/confirm_dialog.dart';
 import 'package:bbmusic/constants/cache_key.dart';
@@ -11,11 +12,14 @@ import 'package:bbmusic/modules/open_music_order/utils.dart';
 import 'package:bbmusic/modules/player/model.dart';
 import 'package:bbmusic/modules/player/source.dart';
 import 'package:bbmusic/modules/search/search.dart';
+import 'package:bbmusic/modules/setting/export_dialog.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/user_music_order/local/constants.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
+import 'package:bbmusic/utils/export_crypto.dart';
 import 'package:bbmusic/utils/logs.dart';
 import 'package:bot_toast/bot_toast.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -27,6 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class LocalDataManage {
   final db = AppDatabase.instance;
 
+  @Deprecated('旧版导出用的取数方法，已被 getDataForDB 取代')
   Future<Map<String, dynamic>> getData(BuildContext context) async {
     final player = Provider.of<PlayerModel>(context, listen: false);
     final orderOrigin =
@@ -108,9 +113,32 @@ class LocalDataManage {
   }
 
   export(BuildContext context) async {
+
+    // 导出弹窗提示
+    final options = await showExportDialog(context);
+    if (options == null) return;
+
     // map 转 json
     final data = await getDataForDB();
-    String jsonStr = jsonEncode(data);
+    final String jsonStr;
+
+    // 导出包含歌单存储位置，则加密文件
+    if (options.includeOrigin) {
+      final plainText = jsonEncode(data);
+      final cancel = BotToast.showLoading();
+      try {
+        final encrypted = await Isolate.run(
+          () => encryptWithPassword(plainText, options.password)
+        );
+        jsonStr = jsonEncode(encrypted);
+      } finally {
+        cancel();
+      }
+    } else {
+      // 不含存储位置：文件里没有 Token，明文导出，可以直接分享
+      data.remove(CacheKey.cloudMusicOrderSetting);
+      jsonStr = jsonEncode(data);
+    }
 
     // 权限判断
     if (Platform.isAndroid) {
@@ -123,8 +151,7 @@ class LocalDataManage {
       }
     }
     // 写入文件
-    String now =
-        (DateTime.timestamp().millisecondsSinceEpoch ~/ 1000).toString();
+    String now = (DateTime.timestamp().millisecondsSinceEpoch ~/ 1000).toString();
 
     if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
       String? outputFile = await FilePicker.platform.saveFile(
@@ -140,17 +167,17 @@ class LocalDataManage {
 
       File file = File(outputFile);
       await file.writeAsString(jsonStr);
-      BotToast.showText(text: '已导出到文件 $outputFile\n文件包含 GitHub Token，请勿分享给他人');
+      BotToast.showText(text: '已导出到文件 $outputFile');
     } else {
       final downloadDir = await getDownloadDir();
       String filePath = path.join(downloadDir!.path, "export_$now.json");
       File file = File(filePath);
       await file.writeAsString(jsonStr);
-      BotToast.showText(text: '已导出到文件 $filePath\n文件包含 GitHub Token，请勿分享给他人');
+      BotToast.showText(text: '已导出到文件 $filePath');
     }
   }
 
-  // 导入 local
+  @Deprecated('旧版导入方法，数据写入 SharedPreferences，已被 import 取代')
   importLocal(BuildContext context) async {
     final localStorage = await SharedPreferences.getInstance();
 
@@ -234,6 +261,29 @@ class LocalDataManage {
       }
       // json 转 map
       Map<String, dynamic> data = jsonDecode(content);
+
+      // 加密的导出文件：先输入密码解密，还原出原始数据
+      if (data['encrypted'] == true) {
+
+        if (!context.mounted) return;
+        final password = await showImportPasswordDialog(context);
+        if (password == null) return;
+
+        final cancel = BotToast.showLoading();
+        try {
+          final encrypted = data;
+          final plainText = await Isolate.run(
+            () => decryptWithPassword(encrypted, password),
+          );
+          data = jsonDecode(plainText);
+        } on SecretBoxAuthenticationError {
+          BotToast.showText(text: '密码错误');
+          return;
+        } finally {
+          cancel();
+        }
+      }
+
       // 局部函数，用于提取数据后转为列表
       List<dynamic> listOf(String key) => (data[key] as List<dynamic>?) ?? [];
 

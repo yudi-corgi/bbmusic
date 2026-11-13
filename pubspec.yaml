@@ -42,6 +42,7 @@ dependencies:
   media_kit_libs_linux: ^1.2.1
   media_kit_libs_windows_audio: ^1.0.9
   audio_service: ^0.18.18
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:
