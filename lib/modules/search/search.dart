@@ -251,6 +251,7 @@ class _SearchViewState extends State<SearchView> {
               ),
               IconButton(
                 icon: const Icon(Icons.delete_outline, size: 20),
+                tooltip: '删除历史',
                 color: colorScheme.onSurfaceVariant,
                 onPressed: clearSearchHistory,
               ),
