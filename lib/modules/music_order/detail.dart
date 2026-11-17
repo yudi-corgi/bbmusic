@@ -2,6 +2,7 @@ import 'package:bbmusic/components/dialog/confirm_dialog.dart';
 import 'package:bbmusic/components/music_list_tile/music_list_tile.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/music_order/edit_music.dart';
+import 'package:bbmusic/modules/music_order/manage.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -163,6 +164,34 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
     ]);
   }
 
+  // 打开管理页：多选批量操作；自己的歌单还可以排序、移除
+  Future<void> _openManage() async {
+    final service = widget.umoService;
+    final result = await Navigator.of(context).push<List<MusicItem>>(
+      MaterialPageRoute(
+        builder: (context) => MusicManagePage(
+          title: musicOrder.name,
+          musics: musicOrder.musicList,
+          onSave: service == null
+              ? null
+              : (musics) => service.replaceMusics(musicOrder.id, musics),
+        ),
+      ),
+    );
+    // 没有保存就返回时 result 为 null
+    if (result == null || !mounted) return;
+    // 刷新数据
+    setState(() {
+      musicOrder.musicList
+        ..clear()
+        ..addAll(result);
+    });
+    if (widget.originSettingId != null) {
+      Provider.of<MusicOrderOriginSettingModel>(context, listen: false)
+          .loadSignal(widget.originSettingId!);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -207,6 +236,10 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
                 //         .download(musicOrder.musicList);
                 //   },
                 // )
+                SheetItem(
+                  title: const Text('批量管理'),
+                  onPressed: _openManage,
+                ),
               ]);
             },
           )

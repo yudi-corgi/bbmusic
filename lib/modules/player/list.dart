@@ -105,7 +105,7 @@ class PlayerList extends StatelessWidget {
                                 index: index,
                                 child: const Padding(
                                   padding: EdgeInsets.only(right: 12),
-                                  child: Icon(Icons.drag_handle),
+                                  child: Icon(Icons.drag_handle_rounded),
                                 ),
                               ),
                             ],
