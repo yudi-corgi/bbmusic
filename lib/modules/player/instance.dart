@@ -316,15 +316,16 @@ class BBPlayer {
     // notifyListeners();
   }
 
-  // 添加到播放列表中
+  // 添加到播放列表中：已在列表里的歌曲保持原位，只追加新的
   Future<void> addPlayerList(List<MusicItem> musics) async {
-    removePlayerList(musics);
-    playerList.addAll(musics);
-    await db.managers.playerListEntity
-        .filter((f) => f.id.isIn(musics.map((m) => m.id)))
-        .delete();
+    final ids = playerList.map((e) => e.id).toSet();
+    // Set.add 返回 false 表示已存在：既跳过列表里已有的，也跳过 musics 自身的重复
+    final news = musics.where((m) => ids.add(m.id)).toList();
+    if (news.isEmpty) return;
+
+    playerList.addAll(news);
     await db.managers.playerListEntity.bulkCreate((o) {
-      return musics.map((m) {
+      return news.map((m) {
         return o(
           id: m.id,
           cover: Value(m.cover),
