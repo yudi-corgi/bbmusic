@@ -42,7 +42,7 @@ class PlayerList extends StatelessWidget {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            "${player.playerList.length}首歌曲",
+                            "${player.activeList.length}首歌曲",
                             style: TextStyle(
                               fontSize: 12,
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -55,13 +55,13 @@ class PlayerList extends StatelessWidget {
                       message: "清空列表",
                       child: IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: player.playerList.isEmpty
+                        onPressed: player.activeList.isEmpty
                             ? null
                             : () async {
                                 final confirmed = await showConfirmDialog(
                                   context,
                                   title: '清空播放列表',
-                                  content: '确定要清空 ${player.playerList.length} 首歌曲吗？',
+                                  content: '确定要清空 ${player.activeList.length} 首歌曲吗？',
                                   confirmText: '清空',
                                   destructive: true,
                                 );
@@ -73,7 +73,7 @@ class PlayerList extends StatelessWidget {
                   ],
                 ),
               ),
-              player.playerList.isEmpty
+              player.activeList.isEmpty
                   ? Container(
                       padding: const EdgeInsets.only(top: 100),
                       child: const Text("播放列表中暂时没有歌曲"),
@@ -83,13 +83,13 @@ class PlayerList extends StatelessWidget {
                       child: ReorderableListView.builder(
                         padding: const EdgeInsets.only(bottom: 100),
                         buildDefaultDragHandles: false,
-                        itemCount: player.playerList.length,
+                        itemCount: player.activeList.length,
                         onReorder: (oldIndex, newIndex) {
                           if (newIndex > oldIndex) newIndex -= 1;
                           player.movePlayerList(oldIndex, newIndex);
                         },
                         itemBuilder: (context, index) {
-                          final item = player.playerList[index];
+                          final item = player.activeList[index];
                           return Row(
                             key: ValueKey(item.id),
                             children: [

@@ -28,6 +28,11 @@ class PlayerModel extends ChangeNotifier {
     return _playerHandler?.player.playerList ?? [];
   }
 
+  // 当前生效的列表：随机模式下是随机列表
+  List<MusicItem> get activeList {
+    return _playerHandler?.player.activeList ?? [];
+  }
+
   // 播放模式
   PlayerMode get playerMode {
     return _playerHandler?.player.playerMode ?? PlayerMode.listLoop;

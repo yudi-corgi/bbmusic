@@ -24,8 +24,11 @@ class CacheKey {
   /// 播放列表
   static String playerList = 'player_list';
 
-  /// 播放历史
+  /// 播放历史（已停用，启动时清理）
   static String playerHistoryList = 'player_history_list';
+
+  /// 随机播放列表（歌曲 ID 的顺序）
+  static String playerShuffleList = 'player_shuffle_list';
 
   /// 播放模式
   static String playerMode = 'player_mode';

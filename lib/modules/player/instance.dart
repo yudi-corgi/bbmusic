@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:bbmusic/constants/cache_key.dart';
 import 'package:bbmusic/database/database.dart';
@@ -18,6 +17,7 @@ final _storageKeyCurrent = CacheKey.playerCurrent;
 final _storageKeyPlayerMode = CacheKey.playerMode;
 final _storageKeyPosition = CacheKey.playerPosition;
 final _storageKeyHistoryList = CacheKey.playerHistoryList;
+final _storageKeyShuffleList = CacheKey.playerShuffleList;
 
 class BBPlayer {
   // 计时器
@@ -35,10 +35,14 @@ class BBPlayer {
   MusicItem? current;
   // 播放列表
   final List<MusicItem> playerList = [];
-  // 已播放，用于计算随机
-  final List<String> _playerHistory = [];
+  // 随机列表：只在随机模式下有内容，和 playerList 是同一批歌曲，顺序打乱
+  final List<MusicItem> _shuffleList = [];
   // 播放模式
   PlayerMode playerMode = PlayerMode.listLoop;
+  // 是否为随机模式
+  bool get _isRandom => playerMode == PlayerMode.random;
+  // 当前生效的列表：随机模式用随机列表，其他模式用原始列表
+  List<MusicItem> get activeList => _isRandom ? _shuffleList : playerList;
 
   late AutoCloseMusic autoClose;
 
@@ -119,7 +123,6 @@ class BBPlayer {
           log("播放新歌曲");
           await audio.seek(Duration.zero);
           await _play(music: music);
-          _addPlayerHistory();
         } else {
           // 和 current 相等
           if (isPlaying) {
@@ -145,13 +148,12 @@ class BBPlayer {
           }
         } else {
           // 没有播放列表
-          if (playerList.isNotEmpty) {
+          if (activeList.isNotEmpty) {
             // 播放列表不为空
-            current = playerList.first;
+            current = activeList.first;
             _updateLocalStorage();
             if (current != null) {
               await _play(music: current);
-              _addPlayerHistory();
             }
           }
         }
@@ -178,133 +180,42 @@ class BBPlayer {
   }
 
   // 上一首
-  Future<void> prev() async {
+  Future<void> prev() => _skip(-1);
+
+  // 下一首（手动）：所有模式都按当前生效的列表取下一首，首尾相接
+  Future<void> next() => _skip(1);
+
+  // 按当前生效的列表切歌，首尾相接。offset：1 为下一首，-1 为上一首
+  Future<void> _skip(int offset) async {
     await audio.seek(Duration.zero);
     if (current == null) return;
-
-    if (playerMode == PlayerMode.random) {
-      // 随机模式：按播放历史回退，跳过已经不在播放列表里的歌
-      final ind = _playerHistory.indexOf(current!.id);
-      for (var i = ind - 1; i >= 0; i--) {
-        final music = playerList.where((p) => p.id == _playerHistory[i]).firstOrNull;
-        if (music == null) continue;
-        // 回退：把它后面的记录（包括当前歌曲）移出历史。
-        // 否则播放时它会被挪到历史末尾，连续点击会在两首之间来回跳
-        _playerHistory.removeRange(i + 1, _playerHistory.length);
-        await play(music: music);
-        break;
-      }
-    } else {
-      // 其他模式：播放列表里的上一首，与「下一首」对称
-      final index = playerList.indexWhere((p) => p.id == current!.id);
-      if (index > 0) {
-        await play(music: playerList[index - 1]);
-      } else if (index == 0 && playerList.length > 1) {
-        await play(music: playerList.last);
-      }
-    }
-    _updateLocalStorage();
+    final list = activeList;
+    if (list.isEmpty) return;
+    final index = list.indexWhere((p) => p.id == current!.id);
+    // 当前歌曲已不在列表里（比如被移除了）时，从第一首开始
+    final target = index < 0 ? 0 : (index + offset) % list.length;
+    // 目标就是当前歌曲（列表只有这一首）时，上面已经从头播放了
+    if (list[target].id == current!.id) return;
+    await play(music: list[target]);
   }
 
-  // 下一首
-  Future<void> next({bool notSeek = false}) async {
-    if (current == null) return;
-    if (playerMode == PlayerMode.random || playerMode == PlayerMode.listLoop) {
-      await endNext(notSeek: notSeek);
-    } else {
-      // 单曲循环、顺序播放：手动切歌时按列表取下一首，最后一首时回到第一首
-      int index = playerList.indexWhere((p) => p.id == current!.id);
-      if (!notSeek) {
-        await audio.seek(Duration.zero);
-      }
-      if (playerList.length == 1) {
-        // 只有一个时就是单曲循环
-        await play(music: current);
-      } else if (index == playerList.length - 1) {
-        await play(music: playerList[0]);
-      } else {
-        await play(music: playerList[index + 1]);
-      }
-    }
-    _updateLocalStorage();
-  }
-
-  // 结束播放
-  Future<void> endNext({bool notSeek = false}) async {
+  // 一首歌自动播完
+  Future<void> endNext() async {
     log("播放结束");
     if (current == null) return;
-
-    signalLoop() async {
-      if (!notSeek) {
-        await audio.seek(Duration.zero);
-      }
-      await play(music: current);
-    }
-
-    // 单曲循环
+    // 单曲循环：从头重播
     if (playerMode == PlayerMode.signalLoop) {
-      await signalLoop();
-      if (!audio.playing) {
-        audio.play();
-      }
-      _updateLocalStorage();
+      await audio.seek(Duration.zero);
+      // 不要 await：play() 要等到暂停或播完才返回
+      audio.play();
       return;
     }
-    // 随机
-    if (playerMode == PlayerMode.random) {
-      List<MusicItem> list =
-          playerList.where((p) => !_playerHistory.contains(p.id)).toList();
-      int len = list.length;
-      if (!notSeek) {
-        await audio.seek(Duration.zero);
-      }
-      if (len == 0) {
-        _playerHistory.clear();
-        int nn = playerList.length;
-        var r = Random().nextInt(nn);
-        await play(music: playerList[r]);
-      } else {
-        var r = Random().nextInt(len);
-        await play(music: list[r]);
-      }
-      if (!audio.playing) {
-        audio.play();
-      }
-      _updateLocalStorage();
+    // 顺序播放：最后一首播完就停止
+    if (playerMode == PlayerMode.listOrder &&
+        activeList.lastOrNull?.id == current!.id) {
       return;
     }
-    int index = playerList.indexWhere((p) => p.id == current!.id);
-    // 列表顺序播放
-    if (playerMode == PlayerMode.listOrder) {
-      if (index != playerList.length - 1) {
-        if (!notSeek) {
-          await audio.seek(Duration.zero);
-        }
-        await play(music: playerList[index + 1]);
-        if (!audio.playing) {
-          audio.play();
-        }
-      }
-      // 列表顺序结尾停止
-    }
-    // 列表循环
-    if (playerMode == PlayerMode.listLoop) {
-      if (!notSeek) {
-        await audio.seek(Duration.zero);
-      }
-      if (playerList.length == 1) {
-        // 只有一个时就是单曲循环
-        await signalLoop();
-      } else if (index == playerList.length - 1) {
-        await play(music: playerList[0]);
-      } else {
-        await play(music: playerList[index + 1]);
-      }
-      if (!audio.playing) {
-        audio.play();
-      }
-    }
-    _updateLocalStorage();
+    await next();
   }
 
   // 切换播放模式
@@ -326,6 +237,14 @@ class BBPlayer {
         playerMode = l[index + 1];
       }
     }
+
+     // 每次切换到随机模式都重新生成随机列表；切到其他模式时丢弃
+    if (_isRandom) {
+      _shuffle();
+    } else {
+      _shuffleList.clear();
+    }
+
     _updateLocalStorage();
     // notifyListeners();
   }
@@ -338,6 +257,12 @@ class BBPlayer {
     if (news.isEmpty) return;
 
     playerList.addAll(news);
+    // 随机模式下新歌也追加到随机列表末尾
+    if (_isRandom) {
+      _shuffleList.addAll(news);
+      _updateLocalStorage();
+    }
+
     await db.managers.playerListEntity.bulkCreate((o) {
       return news.map((m) {
         return o(
@@ -360,13 +285,20 @@ class BBPlayer {
     final news = musics.where((m) => ids.add(m.id)).toList();
     if (news.isEmpty) return;
 
-    // 已在列表里的先移除，相当于「挪过来」
     final newIds = news.map((m) => m.id).toSet();
-    playerList.removeWhere((p) => newIds.contains(p.id));
+    // 原始列表、随机列表都插到当前歌曲后面；已在列表里的先移除，相当于「挪过来」
+    void insertNext(List<MusicItem> list) {
+      list.removeWhere((p) => newIds.contains(p.id));
+      // 当前歌曲的位置要在移除之后再算；找不到时是 -1，插到最前面
+      final index = list.indexWhere((p) => p.id == current?.id);
+      list.insertAll(index + 1, news);
+    }
 
-    // 当前歌曲的位置要在移除之后再算；找不到时是 -1，插到最前面
-    final index = playerList.indexWhere((p) => p.id == current?.id);
-    playerList.insertAll(index + 1, news);
+    insertNext(playerList);
+    if (_isRandom) {
+      insertNext(_shuffleList);
+      _updateLocalStorage();
+    }
 
     // DB 保存
     await _savePlayerList();
@@ -375,6 +307,10 @@ class BBPlayer {
   // 在播放列表中移除
   Future<void> removePlayerList(List<MusicItem> musics) async {
     playerList.removeWhere((w) => musics.where((e) => e.id == w.id).isNotEmpty);
+
+    _shuffleList.removeWhere((w) => musics.where((e) => e.id == w.id).isNotEmpty);
+    _updateLocalStorage();
+
     final ids = musics.map((m) => m.id);
     await db.managers.playerListEntity.filter((f) => f.id.isIn(ids)).delete();
   }
@@ -382,6 +318,7 @@ class BBPlayer {
   // 清空播放列表
   Future<void> clearPlayerList() async {
     playerList.clear();
+    _shuffleList.clear();
     await db.playerListEntity.deleteAll();
   }
 
@@ -407,12 +344,17 @@ class BBPlayer {
 
   // 调整播放列表顺序：把 oldIndex 位置的歌曲移到 newIndex
   Future<void> movePlayerList(int oldIndex, int newIndex) async {
-    final item = playerList.removeAt(oldIndex);
-    playerList.insert(newIndex, item);
-    await _savePlayerList();
+    final list = activeList;
+    final item = list.removeAt(oldIndex);
+    list.insert(newIndex, item);
+    if (_isRandom) {
+      _updateLocalStorage();
+    } else {
+      await _savePlayerList();
+    }
   }
 
-  // 重置播放器：停止播放，卸载音频，清空当前歌曲和播放历史
+  // 重置播放器：停止播放，卸载音频，清空当前歌曲
   // 播放列表不在这里处理，由 clearPlayerList / reloadPlayerList 负责
   Future<void> reset() async {
     // 停止播放并释放解码器
@@ -420,16 +362,7 @@ class BBPlayer {
     // 卸载已加载的音频
     await audio.clearAudioSources();
     current = null;
-    _playerHistory.clear();
     _updateLocalStorage();
-  }
-
-  // 添加到播放历史（用于随机播放）
-  void _addPlayerHistory() {
-    if (current != null) {
-      _playerHistory.removeWhere((e) => e == current!.id);
-      _playerHistory.add(current!.id);
-    }
   }
 
   Future<void> _play({MusicItem? music, bool isPlay = true}) async {
@@ -466,8 +399,8 @@ class BBPlayer {
         playerMode.value.toString(),
       );
       localStorage.setStringList(
-        _storageKeyHistoryList,
-        _playerHistory,
+        _storageKeyShuffleList,
+        _shuffleList.map((m) => m.id).toList(),
       );
     });
   }
@@ -503,19 +436,21 @@ class BBPlayer {
       playerMode = PlayerMode.getByValue(int.parse(m));
     }
 
-    // 播放历史
-    List<String>? h = localStorage.getStringList(_storageKeyHistoryList);
-    if (h != null && h.isNotEmpty) {
-      _playerHistory.clear();
-      _playerHistory.addAll(h);
-    }
+    // 旧版本的播放历史，已不再使用
+    localStorage.remove(_storageKeyHistoryList);
 
-    // 重载播放列表
-    reloadPlayerList();
+    // 重载播放列表，并按保存的顺序恢复随机列表
+    reloadPlayerList(
+      shuffleIds: localStorage.getStringList(_storageKeyShuffleList),
+    );
   }
 
   // 重载播放列表
-  Future<void> reloadPlayerList() async {
+  // shuffleIds：随机列表的顺序；不传时沿用内存里现有的顺序（导入数据后重载时）
+  Future<void> reloadPlayerList({List<String>? shuffleIds}) async {
+
+    final order = shuffleIds ?? _shuffleList.map((m) => m.id).toList();
+
     List<PlayerListEntityData> pl = await (db.select(db.playerListEntity)
       ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
     .get();
@@ -531,7 +466,39 @@ class BBPlayer {
       );
     }).toList();
     playerList.addAll(ms);
+    _restoreShuffleList(order);
   }
+
+  // 生成随机列表：当前歌曲排第一，其余打乱
+  void _shuffle() {
+    final cur = playerList.where((p) => p.id == current?.id);
+    final rest = playerList.where((p) => p.id != current?.id).toList()..shuffle();
+    _shuffleList
+      ..clear()
+      ..addAll(cur)
+      ..addAll(rest);
+  }
+
+  // 按保存的歌曲 ID 顺序恢复随机列表
+  void _restoreShuffleList(List<String> ids) {
+    _shuffleList.clear();
+    if (!_isRandom) return;
+    if (ids.isEmpty) {
+      // 没有保存过（比如从旧版本升级上来），直接生成一份
+      _shuffle();
+    } else {
+      final rest = {for (final m in playerList) m.id: m};
+      for (final id in ids) {
+        // remove 返回被移除的值，不存在时返回 null：已不在播放列表里的 ID 自然被跳过
+        final m = rest.remove(id);
+        if (m != null) _shuffleList.add(m);
+      }
+      // 播放列表里有、随机列表里没有的（比如导入新增的），追加到末尾
+      _shuffleList.addAll(rest.values);
+    }
+    _updateLocalStorage();
+  }
+
 }
 
 /// 定时关闭
