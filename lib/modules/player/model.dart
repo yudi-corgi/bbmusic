@@ -97,6 +97,12 @@ class PlayerModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 调整播放列表顺序
+  void movePlayerList(int oldIndex, int newIndex) {
+    _playerHandler?.player.movePlayerList(oldIndex, newIndex);
+    notifyListeners();
+  }
+
   // 重载播放列表
   Future<void> reloadPlayerList() async {
     await _playerHandler?.player.reloadPlayerList();

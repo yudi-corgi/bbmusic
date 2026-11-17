@@ -350,6 +350,29 @@ class BBPlayer {
     await db.playerListEntity.deleteAll();
   }
 
+  // 调整播放列表顺序：把 oldIndex 位置的歌曲移到 newIndex
+  Future<void> movePlayerList(int oldIndex, int newIndex) async {
+    final item = playerList.removeAt(oldIndex);
+    playerList.insert(newIndex, item);
+    // 顺序靠 rowid 体现：整表删除后按新顺序重新插入
+    final list = List.of(playerList);
+    await db.transaction(() async {
+      await db.playerListEntity.deleteAll();
+      await db.managers.playerListEntity.bulkCreate((o) {
+        return list.map((m) {
+          return o(
+            id: m.id,
+            cover: Value(m.cover),
+            name: m.name,
+            duration: m.duration,
+            author: Value(m.author),
+            origin: m.origin.value,
+          );
+        });
+      });
+    });
+  }
+
   // 重置播放器：停止播放，卸载音频，清空当前歌曲和播放历史
   // 播放列表不在这里处理，由 clearPlayerList / reloadPlayerList 负责
   Future<void> reset() async {

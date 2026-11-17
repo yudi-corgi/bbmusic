@@ -1,3 +1,4 @@
+import 'package:bbmusic/components/dialog/confirm_dialog.dart';
 import 'package:bbmusic/components/music_list_tile/music_list_tile.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
@@ -54,10 +55,19 @@ class PlayerList extends StatelessWidget {
                       message: "清空列表",
                       child: IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () {
-                          Provider.of<PlayerModel>(context, listen: false)
-                              .clearPlayerList();
-                        },
+                        onPressed: player.playerList.isEmpty
+                            ? null
+                            : () async {
+                                final confirmed = await showConfirmDialog(
+                                  context,
+                                  title: '清空播放列表',
+                                  content: '确定要清空 ${player.playerList.length} 首歌曲吗？',
+                                  confirmText: '清空',
+                                  destructive: true,
+                                );
+                                if (!confirmed) return;
+                                player.clearPlayerList();
+                              },
                       ),
                     )
                   ],
@@ -70,16 +80,35 @@ class PlayerList extends StatelessWidget {
                     )
                   : SizedBox(
                       height: height - topHeight,
-                      child: ListView.builder(
+                      child: ReorderableListView.builder(
                         padding: const EdgeInsets.only(bottom: 100),
+                        buildDefaultDragHandles: false,
                         itemCount: player.playerList.length,
+                        onReorder: (oldIndex, newIndex) {
+                          if (newIndex > oldIndex) newIndex -= 1;
+                          player.movePlayerList(oldIndex, newIndex);
+                        },
                         itemBuilder: (context, index) {
-                          final item = player.playerList.toList()[index];
-                          return MusicListTile(
-                            item,
-                            onMore: () {
-                              showItemSheet(context, item);
-                            },
+                          final item = player.playerList[index];
+                          return Row(
+                            key: ValueKey(item.id),
+                            children: [
+                              Expanded(
+                                child: MusicListTile(
+                                  item,
+                                  onMore: () {
+                                    showItemSheet(context, item);
+                                  },
+                                ),
+                              ),
+                              ReorderableDragStartListener(
+                                index: index,
+                                child: const Padding(
+                                  padding: EdgeInsets.only(right: 12),
+                                  child: Icon(Icons.drag_handle),
+                                ),
+                              ),
+                            ],
                           );
                         },
                       ),
