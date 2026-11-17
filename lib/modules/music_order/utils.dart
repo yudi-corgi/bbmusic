@@ -45,8 +45,9 @@ collectToMusicOrder(
               duration: const Duration(seconds: 5),
             );
             rethrow;
+          } finally {
+            cancel();
           }
-          cancel();
         },
       );
     },
