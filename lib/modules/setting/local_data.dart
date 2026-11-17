@@ -20,6 +20,7 @@ import 'package:bbmusic/utils/export_crypto.dart';
 import 'package:bbmusic/utils/logs.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cryptography/cryptography.dart';
+import 'package:drift/drift.dart' show OrderingTerm, RowIdExtension;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -62,7 +63,7 @@ class LocalDataManage {
   Future<Map<String, dynamic>> getDataForDB() async {
     var data = <String, List<dynamic>>{};
     // 播放列表
-    final playerList = await db.managers.playerListEntity.get();
+    final playerList = await (db.select(db.playerListEntity)..orderBy([(t) => OrderingTerm.asc(t.rowId)])).get();
     data[CacheKey.playerList] = playerList;
     // 搜索历史
     final searchHistory = await db.managers.searchHistoryEntity.get();
@@ -84,7 +85,9 @@ class LocalDataManage {
 
     // 本地歌单
     final localMusicOrderList = await db.managers.localMusicOrderEntity.get();
-    final localMusicList = await db.managers.localMusicListEntity.get();
+    final localMusicList = await (db.select(db.localMusicListEntity)
+      ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
+    .get();
     data[CacheKey.localMusicOrderList] = localMusicOrderList.map((o) {
       return {
         'id': o.id,

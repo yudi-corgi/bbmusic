@@ -25,7 +25,8 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
 
   Future<List<MusicOrderItem>> _loadData() async {
     final orderList = await db.managers.localMusicOrderEntity.get();
-    final musicList = await db.managers.localMusicListEntity.get();
+    final musicList = await (db.select(db.localMusicListEntity)
+                                  ..orderBy([(t) => OrderingTerm.asc(t.rowId)])).get();
 
     final List<MusicOrderItem> list = [];
     for (var item in orderList) {
@@ -152,9 +153,10 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
     if (order == null) {
       throw const OriginException('歌单不存在');
     }
-    final list = await db.managers.localMusicListEntity
-        .filter((f) => f.orderId.equals(id))
-        .get();
+    final list = await (db.select(db.localMusicListEntity)
+      ..where((t) => t.orderId.equals(id))
+      ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
+    .get();
     return MusicOrderItem(
       id: order.id,
       name: order.name,

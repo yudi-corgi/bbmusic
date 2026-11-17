@@ -454,7 +454,9 @@ class BBPlayer {
 
   // 重载播放列表
   Future<void> reloadPlayerList() async {
-    List<PlayerListEntityData> pl = await db.managers.playerListEntity.get();
+    List<PlayerListEntityData> pl = await (db.select(db.playerListEntity)
+      ..orderBy([(t) => OrderingTerm.asc(t.rowId)]))
+    .get();
     playerList.clear();
     final ms = pl.map((p) {
       return MusicItem(
