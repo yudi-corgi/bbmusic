@@ -147,9 +147,9 @@
 
 步骤：
 
-- [ ] 1. 读取顺序显式化：`local.dart` 的 `_loadData` / `getDetail`、`local_data.dart` 的导出（歌单歌曲、播放列表）、`BBPlayer.reloadPlayerList` 都加上 `ORDER BY rowid`
-- [ ] 2. 接口新增 `replaceMusics`：本地实现（事务内删除 + 按顺序插入）、GitHub 实现（一次提交）
-- [ ] 3. 播放列表拖动排序（`ReorderableListView`，立即生效）；「清空列表」按钮增加确认弹窗
+- [x] 1. 读取顺序显式化：`local.dart` 的 `_loadData` / `getDetail`、`local_data.dart` 的导出（歌单歌曲、播放列表）、`BBPlayer.reloadPlayerList` 都加上 `ORDER BY rowid`（0dc4c25）
+- [x] 2. 接口新增 `replaceMusics`：本地实现（事务内删除 + 按顺序插入）、GitHub 实现（一次提交）（c5d782c，要等管理页接入后才能在界面上验证）
+- [x] 3. 播放列表拖动排序（`ReorderableListView`，立即生效）；「清空列表」按钮增加确认弹窗（f8759e6）
 - [ ] 4. 通用管理页：多选、全选、已选数量、拖动排序、保存、有未保存改动时退出确认
 - [ ] 5. 接入：歌单详情页（可排序、可移除）；广场歌单、搜索结果的分 P 列表（只读，只多选）
 
