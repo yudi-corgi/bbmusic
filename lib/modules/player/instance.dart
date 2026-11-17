@@ -180,14 +180,27 @@ class BBPlayer {
   // 上一首
   Future<void> prev() async {
     await audio.seek(Duration.zero);
-    if (current != null) {
-      int ind = _playerHistory.indexOf(current!.id);
-      if (ind > 0) {
-        String prevId = _playerHistory[ind - 1];
-        final ms = playerList.where((e) => e.id == prevId);
-        if (ms.isNotEmpty) {
-          await play(music: ms.first);
-        }
+    if (current == null) return;
+
+    if (playerMode == PlayerMode.random) {
+      // 随机模式：按播放历史回退，跳过已经不在播放列表里的歌
+      final ind = _playerHistory.indexOf(current!.id);
+      for (var i = ind - 1; i >= 0; i--) {
+        final music = playerList.where((p) => p.id == _playerHistory[i]).firstOrNull;
+        if (music == null) continue;
+        // 回退：把它后面的记录（包括当前歌曲）移出历史。
+        // 否则播放时它会被挪到历史末尾，连续点击会在两首之间来回跳
+        _playerHistory.removeRange(i + 1, _playerHistory.length);
+        await play(music: music);
+        break;
+      }
+    } else {
+      // 其他模式：播放列表里的上一首，与「下一首」对称
+      final index = playerList.indexWhere((p) => p.id == current!.id);
+      if (index > 0) {
+        await play(music: playerList[index - 1]);
+      } else if (index == 0 && playerList.length > 1) {
+        await play(music: playerList.last);
       }
     }
     _updateLocalStorage();
@@ -196,9 +209,10 @@ class BBPlayer {
   // 下一首
   Future<void> next({bool notSeek = false}) async {
     if (current == null) return;
-    if (playerMode != PlayerMode.signalLoop) {
+    if (playerMode == PlayerMode.random || playerMode == PlayerMode.listLoop) {
       await endNext(notSeek: notSeek);
     } else {
+      // 单曲循环、顺序播放：手动切歌时按列表取下一首，最后一首时回到第一首
       int index = playerList.indexWhere((p) => p.id == current!.id);
       if (!notSeek) {
         await audio.seek(Duration.zero);
