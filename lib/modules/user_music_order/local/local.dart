@@ -227,4 +227,35 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
             f.musicId.isIn(musics.map((e) => e.id).toList()))
         .delete();
   }
+
+  @override
+  Future<void> replaceMusics(String orderID, List<MusicItem> musics) async {
+    await db.transaction(() async {
+      final current = await db.managers.localMusicOrderEntity
+          .filter((f) => f.id.equals(orderID))
+          .getSingleOrNull();
+      if (current == null) {
+        throw const OriginException('歌单不存在');
+      }
+      // 顺序靠 rowid 体现：先删除，再按新顺序插入
+      await db.managers.localMusicListEntity
+          .filter((f) => f.orderId.equals(orderID))
+          .delete();
+      await db.managers.localMusicListEntity.bulkCreate((o) {
+        return musics.map((m) {
+          return o(
+            id: generateUUID(),
+            orderId: orderID,
+            musicId: m.id,
+            name: m.name,
+            cover: Value(m.cover),
+            author: Value(m.author),
+            duration: m.duration,
+            origin: m.origin.value,
+          );
+        });
+      });
+    });
+  }
+
 }

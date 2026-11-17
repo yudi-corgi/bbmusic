@@ -47,6 +47,10 @@ abstract class UserMusicOrderOrigin {
   /// id: 歌单id
   Future<void> deleteMusic(String id, List<MusicItem> musics);
 
+  /// 整体替换歌单内的歌曲（用于排序、批量移除）
+  /// id: 歌单id；musics: 新的完整歌曲列表，列表顺序就是显示顺序
+  Future<void> replaceMusics(String id, List<MusicItem> musics);
+
   /// 检查配置是否有效：有效返回 null，无效返回可以展示给用户的错误信息
   String? checkConfig();
 

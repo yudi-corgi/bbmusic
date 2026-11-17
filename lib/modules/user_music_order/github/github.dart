@@ -309,6 +309,28 @@ class UserMusicOrderForGithub implements UserMusicOrderOrigin {
   }
 
   @override
+  Future<void> replaceMusics(String id, List<MusicItem> musics) async {
+    final res = await _loadData();
+    final list = res.content;
+    final index = list.indexWhere((e) => e.id == id);
+    if (index < 0) {
+      throw const OriginException('歌单不存在');
+    }
+    final current = list[index];
+
+    list[index] = MusicOrderItem(
+      id: current.id,
+      name: current.name,
+      cover: current.cover,
+      desc: current.desc,
+      author: current.author,
+      musicList: musics,
+    );
+
+    return _update(list, '为歌单${current.name}(${current.id})调整歌曲', res.sha);
+  }
+
+  @override
   String? checkConfig() {
     if (repoUrl.isEmpty) return '请填写仓库地址';
     if (RepoInfo.format(repoUrl) == null) {
