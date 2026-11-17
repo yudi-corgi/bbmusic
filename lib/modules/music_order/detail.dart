@@ -96,6 +96,13 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
         },
       ),
       SheetItem(
+        title: const Text('下一首播放'),
+        icon: Icon(Icons.queue_play_next_rounded, color: colorScheme.primary),
+        onPressed: () {
+          Provider.of<PlayerModel>(context, listen: false).addPlayerListToNextPlay([item]);
+        },
+      ),
+      SheetItem(
         title: const Text('添加到歌单'),
         icon: const Icon(Icons.favorite_border, color: Colors.deepOrange),
         onPressed: () {

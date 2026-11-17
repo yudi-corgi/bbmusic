@@ -85,6 +85,12 @@ class PlayerModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 添加到下一首播放
+  void addPlayerListToNextPlay(List<MusicItem> musics) {
+    _playerHandler?.player.addPlayerListToNextPlay(musics);
+    notifyListeners();
+  }
+
   // 在播放列表中移除
   void removePlayerList(List<MusicItem> musics) {
     _playerHandler?.player.removePlayerList(musics);

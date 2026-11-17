@@ -338,6 +338,26 @@ class BBPlayer {
     });
   }
 
+  // 下一首播放
+  Future<void> addPlayerListToNextPlay(List<MusicItem> musics) async {
+
+    // 跳过正在播放的那首，以及 musics 自身的重复
+    final ids = <String>{if (current != null) current!.id};
+    final news = musics.where((m) => ids.add(m.id)).toList();
+    if (news.isEmpty) return;
+
+    // 已在列表里的先移除，相当于「挪过来」
+    final newIds = news.map((m) => m.id).toSet();
+    playerList.removeWhere((p) => newIds.contains(p.id));
+
+    // 当前歌曲的位置要在移除之后再算；找不到时是 -1，插到最前面
+    final index = playerList.indexWhere((p) => p.id == current?.id);
+    playerList.insertAll(index + 1, news);
+
+    // DB 保存
+    await _savePlayerList();
+  }
+
   // 在播放列表中移除
   Future<void> removePlayerList(List<MusicItem> musics) async {
     playerList.removeWhere((w) => musics.where((e) => e.id == w.id).isNotEmpty);
@@ -351,11 +371,8 @@ class BBPlayer {
     await db.playerListEntity.deleteAll();
   }
 
-  // 调整播放列表顺序：把 oldIndex 位置的歌曲移到 newIndex
-  Future<void> movePlayerList(int oldIndex, int newIndex) async {
-    final item = playerList.removeAt(oldIndex);
-    playerList.insert(newIndex, item);
-    // 顺序靠 rowid 体现：整表删除后按新顺序重新插入
+  // 把内存里的播放列表整体写回数据库，顺序靠 rowid 体现：整表删除后按当前顺序重新插入
+  Future<void> _savePlayerList() async {
     final list = List.of(playerList);
     await db.transaction(() async {
       await db.playerListEntity.deleteAll();
@@ -372,6 +389,13 @@ class BBPlayer {
         });
       });
     });
+  }
+
+  // 调整播放列表顺序：把 oldIndex 位置的歌曲移到 newIndex
+  Future<void> movePlayerList(int oldIndex, int newIndex) async {
+    final item = playerList.removeAt(oldIndex);
+    playerList.insert(newIndex, item);
+    await _savePlayerList();
   }
 
   // 重置播放器：停止播放，卸载音频，清空当前歌曲和播放历史
