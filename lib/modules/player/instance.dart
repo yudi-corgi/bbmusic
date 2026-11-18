@@ -81,7 +81,7 @@ class BBPlayer {
     var t = DateTime.now();
     audio.positionStream.listen((event) {
       var n = DateTime.now();
-      if (t.add(const Duration(seconds: 5)).isBefore(n)) {
+      if (t.add(const Duration(seconds: 3)).isBefore(n)) {
         _cachePosition();
         t = n;
       }
@@ -120,13 +120,14 @@ class BBPlayer {
           current = music;
           _updateLocalStorage();
           log("播放新歌曲");
+          _cachePosition(Duration.zero);
           await _play(music: music);
         } else {
           // 和 current 相等
           if (isPlaying) {
             // 播放中暂停
             log("播放中暂停");
-            await audio.pause();
+            await pause();
           } else {
             // 暂停中恢复播放
             log("暂停中恢复播放");
@@ -138,7 +139,7 @@ class BBPlayer {
           if (isPlaying) {
             // 播放中暂停
             log("播放中暂停");
-            await audio.pause();
+            await pause();
           } else {
             // 停止中恢复播放
             log("停止中恢复播放");
@@ -173,6 +174,7 @@ class BBPlayer {
   // 暂停
   Future<void> pause() async {
     await audio.pause();
+    _cachePosition();
     // notifyListeners();
   }
 
@@ -368,24 +370,21 @@ class BBPlayer {
     _updateLocalStorage();
   }
 
-  Future<void> _play({MusicItem? music, bool isPlay = true}) async {
+  Future<void> _play({MusicItem? music}) async {
     if (music != null) {
       await audio.setAudioSources([BBMusicSource(music)]);
     }
-    if (isPlay) {
-      // 注意：Android 上 play() 要到暂停或播完才返回；要判断是否已开始播放，请监听 playerStateStream
-      await audio.play();
-    } else {
-      await audio.pause();
-    }
+
+    // 注意：Android 上 play() 要到暂停或播完才返回；要判断是否已开始播放，请监听 playerStateStream
+    await audio.play();
   }
 
   // 缓存播放进度
-  Future<void> _cachePosition() async {
+  Future<void> _cachePosition([Duration? position]) async {
     final localStorage = await SharedPreferences.getInstance();
     localStorage.setInt(
       _storageKeyPosition,
-      audio.position.inMilliseconds,
+      (position ?? audio.position).inMilliseconds,
     );
   }
 
@@ -425,13 +424,13 @@ class BBPlayer {
         origin: OriginType.getByValue(data['origin']),
       );
 
-      _play(music: current!, isPlay: false).then((res) {
-        // 设置播放进度
-        final pos = localStorage.getInt(_storageKeyPosition) ?? 0;
-        if (pos > 0) {
-          audio.seek(Duration(milliseconds: pos));
-        }
-      });
+      // 恢复上次的歌曲和进度：只加载、不播放；加载失败（如断网）时只记日志
+      final pos = localStorage.getInt(_storageKeyPosition) ?? 0;
+      audio.setAudioSources([BBMusicSource(current!)], initialPosition: Duration(milliseconds: pos))
+        .catchError((e) {
+          log('恢复上次播放失败：$e');
+          return null;
+        });
     }
 
     // 播放模式
