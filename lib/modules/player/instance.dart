@@ -286,15 +286,19 @@ class BBPlayer {
     if (news.isEmpty) return;
 
     final newIds = news.map((m) => m.id).toSet();
-    // 原始列表、随机列表都插到当前歌曲后面；已在列表里的先移除，相当于「挪过来」
-    void insertNext(List<MusicItem> list) {
-      list.removeWhere((p) => newIds.contains(p.id));
-      // 当前歌曲的位置要在移除之后再算；找不到时是 -1，插到最前面
+    // 插到当前歌曲后面；move 为 true 时已在列表里的先移除，相当于「挪过来」
+    // 随机模式下原始列表只补缺、不挪动，和拖动排序一样不影响原始顺序
+    void insertNext(List<MusicItem> list, {bool move = true}) {
+      final exists = list.map((p) => p.id).toSet();
+      if (move) {
+        list.removeWhere((p) => newIds.contains(p.id));
+      }
+      final toInsert = move ? news : news.where((m) => !exists.contains(m.id)).toList();
       final index = list.indexWhere((p) => p.id == current?.id);
-      list.insertAll(index + 1, news);
+      list.insertAll(index + 1, toInsert);
     }
 
-    insertNext(playerList);
+    insertNext(playerList, move: !_isRandom);
     if (_isRandom) {
       insertNext(_shuffleList);
       _updateLocalStorage();
