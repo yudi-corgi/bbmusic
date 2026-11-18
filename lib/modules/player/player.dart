@@ -75,27 +75,44 @@ class PlayButton extends StatelessWidget {
 
     return Consumer<PlayerModel>(
       builder: (context, player, child) {
-        if (player.isPlaying) {
-          return IconButton(
+
+        final button = player.isPlaying 
+          ? IconButton(
+              color: primaryColor,
+              iconSize: size,
+              icon: const Icon(
+                Icons.pause_circle_filled,
+              ),
+              onPressed: () {
+                player.pause();
+              },
+            )
+          : IconButton(
             color: primaryColor,
             iconSize: size,
             icon: const Icon(
-              Icons.pause_circle_filled,
+              Icons.play_circle_filled,
             ),
             onPressed: () {
-              player.pause();
+              player.play();
             },
           );
-        }
-        return IconButton(
-          color: primaryColor,
-          iconSize: size,
-          icon: const Icon(
-            Icons.play_circle_filled,
-          ),
-          onPressed: () {
-            player.play();
-          },
+
+        if (!player.isLoading) return button;
+
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            button,
+            // 加载中：在按钮外圈转圈，不挡住点击
+            IgnorePointer(
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: CircularProgressIndicator(strokeWidth: 3, color: primaryColor),
+              ),
+            ),
+          ],
         );
       },
     );

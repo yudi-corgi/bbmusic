@@ -57,12 +57,11 @@ class BBPlayer {
 
     // 监听播放状态
     audio.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.loading) {
-        isLoading = true;
-      }
-      if (state.processingState == ProcessingState.ready) {
-        isLoading = false;
-      }
+      
+      final ps = state.processingState;
+      // loading：刚换歌，正在加载；buffering：播放中网络跟不上
+      isLoading = ps == ProcessingState.loading || ps == ProcessingState.buffering;
+
       if (state.processingState == ProcessingState.completed) {
         // 会重复触发，添加节流方法
         throttleEndNext.call(() {
