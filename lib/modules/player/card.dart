@@ -137,8 +137,8 @@ class _PlayerProgressState extends State<PlayerProgress> {
       if (_isChanged || !mounted) return;
       double c = event.inSeconds.toDouble();
       double total = player.duration?.inSeconds.toDouble() ?? 0.0;
-      double v = c / total;
-      if (v.isNaN) return;
+      // 时长未知（新歌加载中）时进度归零，不保留上一首的进度
+      double v = total > 0 ? c / total : 0;
       if (v > 1.0) {
         v = 1.0;
       }
