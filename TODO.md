@@ -145,7 +145,7 @@
 - [ ] 学习 just_audio 的使用
 - [ ] `BBMusicSource` 将整首歌缓存在内存中，并以 300ms 轮询等待数据；未缓存的歌曲边下边播时，`request` 只返回当前已下载的部分，但声明的总长度是整个文件，导致 mpv 反复报 `Stream ends prematurely` 并重连
 - [ ] 音频缓存没有大小上限（有效期 100 年）
-- [ ] `AudioPlayer.play()` 返回的 Future 要等到暂停、停止或播完才完成（just_audio 0.10.5 的文档注释）。`BBPlayer._play` 里 `await audio.play()`，所以 `await play(...)` 之后的代码都会延迟到这首歌暂停或播完才执行，例如 `PlayerModel.play` 里的 `notifyListeners()`。需要梳理哪些地方受影响
+- [x] `AudioPlayer.play()` 的 Future 在 Android 上要等到暂停或播完才完成（Windows 的 media_kit 立即完成）；目前没有实际影响，已在 `_play` 加注释
 - [ ] `BBPlayer._updateLocalStorage` 防抖时间写成了微秒
 - [ ] `PlayerModel.init` 的 `playerHandler` 与 `playerService` 是同一个对象，重复传入
 - [ ] `BBPlayer.reset()` 之后，Android 通知栏的播放控件是否还显示旧歌曲（Windows 上 audio_service 不生效，未验证）
