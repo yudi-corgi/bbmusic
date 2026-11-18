@@ -80,7 +80,7 @@ class PlayerModel extends ChangeNotifier {
 
   // 切换播放模式
   void togglePlayerMode({PlayerMode? mode}) {
-    _playerHandler?.player.togglePlayerMode();
+    _playerHandler?.player.togglePlayerMode(mode: mode);
     notifyListeners();
   }
 
