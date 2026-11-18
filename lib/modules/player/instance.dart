@@ -121,7 +121,6 @@ class BBPlayer {
           current = music;
           _updateLocalStorage();
           log("播放新歌曲");
-          await audio.seek(Duration.zero);
           await _play(music: music);
         } else {
           // 和 current 相等
@@ -147,9 +146,8 @@ class BBPlayer {
             await _play();
           }
         } else {
-          // 没有播放列表
+          // 播放列表不为空
           if (activeList.isNotEmpty) {
-            // 播放列表不为空
             current = activeList.first;
             _updateLocalStorage();
             if (current != null) {
@@ -187,15 +185,17 @@ class BBPlayer {
 
   // 按当前生效的列表切歌，首尾相接。offset：1 为下一首，-1 为上一首
   Future<void> _skip(int offset) async {
-    await audio.seek(Duration.zero);
     if (current == null) return;
     final list = activeList;
     if (list.isEmpty) return;
     final index = list.indexWhere((p) => p.id == current!.id);
     // 当前歌曲已不在列表里（比如被移除了）时，从第一首开始
     final target = index < 0 ? 0 : (index + offset) % list.length;
-    // 目标就是当前歌曲（列表只有这一首）时，上面已经从头播放了
-    if (list[target].id == current!.id) return;
+    // 目标就是当前歌曲（列表只有这一首）时，从头播放
+    if (list[target].id == current!.id) {
+      await audio.seek(Duration.zero);
+      return;
+    }
     await play(music: list[target]);
   }
 
@@ -374,6 +374,7 @@ class BBPlayer {
       await audio.setAudioSources([BBMusicSource(music)]);
     }
     if (isPlay) {
+      // 注意：Android 上 play() 要到暂停或播完才返回；要判断是否已开始播放，请监听 playerStateStream
       await audio.play();
     } else {
       await audio.pause();
