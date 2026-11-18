@@ -8,13 +8,9 @@ class Throttle {
   Throttle(this.duration);
 
   void call(Function callback) {
-    if (_timer?.isActive ?? false) {
-      return;
-    }
-    _timer = Timer(duration, () {
-      callback();
-      _timer = null;
-    });
+    if (_timer?.isActive ?? false) return;  // 冷却中：丢弃
+    callback();                             // 第一次：立即执行
+    _timer = Timer(duration, () {});        // 开始 1 秒冷却
   }
 }
 
