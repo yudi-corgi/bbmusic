@@ -31,6 +31,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await autoSyncLocalDataToDatabase();
 
+  // Windows 音量合成器里显示的名称
+  JustAudioMediaKit.title = '哔哔音乐';
   JustAudioMediaKit.ensureInitialized(
     iOS: false,
     android: false,
