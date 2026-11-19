@@ -145,6 +145,8 @@
 - [ ] 观察几天：统一 B 站请求的 User-Agent 之后（751b33a），风控出现的频率是否下降；明显变多则 `git revert 751b33a`（改动后 `b_nut`、`buvid3`、`bili_ticket` 均已验证能正常获取，搜索、详情、播放正常）
 - [ ] B 站风控解除后：窗口拉高后搜索结果自动补齐；点击单 P / 多 P 视频进入详情（`fromDetailJson`）
 - [ ] Android 真机：键盘弹出时搜索历史可以滚动，最后一行不被播放条遮挡（滚动容器是二开时加的，原作者版本没有）
+- [ ] Android 真机：未缓存的歌，播放后立即拖到接近末尾，是否报错并切到下一首（`BBMusicSource.request` 的 start 超过已下载长度时 `sublist` 抛 RangeError；Windows 上 mpv 会自动重试，看不出来）
+- [ ] Android 真机：未缓存的歌边下边播时断网，是否没有提示就提前结束、切到下一首
 
 ## 播放器
 
