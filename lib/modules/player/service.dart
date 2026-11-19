@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:audio_service/audio_service.dart';
 import 'package:bbmusic/modules/player/instance.dart';
 import 'package:just_audio/just_audio.dart';
@@ -7,66 +5,38 @@ import 'package:bbmusic/origin_sdk/origin_types.dart';
 
 class AudioPlayerHandler extends BaseAudioHandler {
   final BBPlayer player = BBPlayer();
-  late PlaybackEvent _audioEvent;
-  bool _playing = false;
   double get _speed => player.audio.speed;
   MusicItem? get current => player.current;
 
   AudioPlayerHandler() {
-    Timer? timer;
-    player.audio.playbackEventStream.listen((event) {
-      _audioEvent = event;
-    });
+    // 状态都从播放器读取，所以不论播放、暂停、切歌是从哪里触发的（界面、通知栏、定时关闭、自动切歌），
+    // 只要播放状态变化就同步给系统
     player.audio.playerStateStream.listen((state) {
-      timer?.cancel();
-      timer = Timer(const Duration(microseconds: 100), () {
-        _updateMediaItem();
-        _broadcastState();
-      });
+      _updateMediaItem();
+      _broadcastState();
     });
     _updateMediaItem();
-    player.audio.positionStream.listen((position) {
-      _updatePosition();
-    });
     player.audio.durationStream.listen((duration) {
       if (mediaItem.value != null) {
         mediaItem.add(mediaItem.value!.copyWith(duration: duration));
       }
     });
   }
+  // 状态的同步交给构造函数里的监听，这里只负责转发
   @override
-  Future<void> play({MusicItem? music}) async {
-    _playing = true;
-    await player.play(music: music);
-    _updateMediaItem();
-    _updatePosition();
-    _broadcastState();
-  }
+  Future<void> play({MusicItem? music}) => player.play(music: music);
 
   @override
-  Future<void> pause() async {
-    _playing = false;
-    await player.pause();
-    _updatePosition();
-    _broadcastState();
-  }
+  Future<void> pause() => player.pause();
 
   @override
   Future<void> seek(Duration position) => player.audio.seek(position);
 
   @override
-  Future<void> skipToPrevious() async {
-    await player.prev();
-    _updateMediaItem();
-    _broadcastState();
-  }
+  Future<void> skipToPrevious() => player.prev();
 
   @override
-  Future<void> skipToNext() async {
-    await player.next();
-    _updateMediaItem();
-    _broadcastState();
-  }
+  Future<void> skipToNext() => player.next();
 
   void _updateMediaItem() {
     if (player.current != null) {
@@ -77,22 +47,16 @@ class AudioPlayerHandler extends BaseAudioHandler {
     }
   }
 
-  void _updatePosition() {
-    _audioEvent = _audioEvent.copyWith(
-      updatePosition: player.audio.position,
-      bufferedPosition: player.audio.bufferedPosition,
-      updateTime: DateTime.now(),
-    );
-  }
-
   void _broadcastState() {
+    final playing = player.audio.playing;
     final controls = [
       MediaControl.skipToPrevious,
-      if (_playing) MediaControl.pause else MediaControl.play,
+      if (playing) MediaControl.pause else MediaControl.play,
       MediaControl.skipToNext,
     ];
     final processingState = const {
-      // ProcessingState.idle: AudioProcessingState.idle,
+      // idle：停止、重置、播放失败时。系统收到 idle 会移除通知
+      ProcessingState.idle: AudioProcessingState.idle,
       ProcessingState.loading: AudioProcessingState.loading,
       ProcessingState.buffering: AudioProcessingState.buffering,
       ProcessingState.ready: AudioProcessingState.ready,
@@ -107,12 +71,12 @@ class AudioPlayerHandler extends BaseAudioHandler {
       },
       androidCompactActionIndices:
           List.generate(controls.length, (i) => i).toList(),
-      processingState: processingState ?? AudioProcessingState.ready,
-      playing: _playing,
+      processingState: processingState!,
+      playing: playing,
       updatePosition: player.audio.position,
       bufferedPosition: player.audio.bufferedPosition,
       speed: _speed,
-      queueIndex: _audioEvent.currentIndex,
+      queueIndex: player.audio.currentIndex,
     ));
   }
 }

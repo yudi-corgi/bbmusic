@@ -38,7 +38,8 @@ void main() async {
     linux: true,
     macOS: false,
   );
-  final playerService = await AudioService.init(
+  // init 返回的就是 builder 创建的 handler，也就是 _playerHandler 本身
+  await AudioService.init(
     builder: () => _playerHandler,
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.bbmusic.channel.audio',
@@ -51,7 +52,7 @@ void main() async {
   final themeModel = ThemeModel();
   await themeModel.load();
 
-  runApp(App(playerService: playerService, themeModel: themeModel));
+  runApp(App(themeModel: themeModel));
 
   // 延迟一秒检查版本号
   Timer(const Duration(seconds: 1), () {
@@ -61,10 +62,9 @@ void main() async {
 
 class App extends StatelessWidget {
 
-  final AudioHandler playerService;
   final ThemeModel themeModel;
 
-  const App({super.key, required this.playerService, required this.themeModel});
+  const App({super.key, required this.themeModel});
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +76,7 @@ class App extends StatelessWidget {
         ChangeNotifierProvider(
           lazy: false,
           // 直接初始化播放器
-          create: (context) => PlayerModel()..init(playerHandler: _playerHandler, playerService: playerService)),
+          create: (context) => PlayerModel()..init(playerHandler: _playerHandler)),
         ChangeNotifierProvider(create: (context) => OpenMusicOrderModel()),
         ChangeNotifierProvider(
           lazy: false, 

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:audio_service/audio_service.dart';
 import 'package:bbmusic/modules/player/service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +11,6 @@ class PlayerModel extends ChangeNotifier {
   AudioPlayer? get _audio => _playerHandler?.player.audio;
   Duration? get duration => _audio?.duration;
   // 后台播放实例
-  AudioHandler? _playerService;
   AudioPlayerHandler? _playerHandler;
   // 当前歌曲
   MusicItem? get current => _playerHandler?.current;
@@ -40,11 +38,9 @@ class PlayerModel extends ChangeNotifier {
 
   init({
     required AudioPlayerHandler playerHandler,
-    required AudioHandler playerService,
   }) async {
     // 后台服务
     _playerHandler = playerHandler;
-    _playerService = playerService;
     await playerHandler.player.init();
     _audio?.playerStateStream.listen((event) {
       notifyListeners();
@@ -59,19 +55,19 @@ class PlayerModel extends ChangeNotifier {
 
   // 暂停
   Future<void> pause() async {
-    await _playerService?.pause();
+    await _playerHandler?.pause();
     notifyListeners();
   }
 
   // 上一首
   Future<void> prev() async {
-    await _playerService?.skipToPrevious();
+    await _playerHandler?.skipToPrevious();
     notifyListeners();
   }
 
   // 下一首
   Future<void> next() async {
-    await _playerService?.skipToNext();
+    await _playerHandler?.skipToNext();
     notifyListeners();
   }
 

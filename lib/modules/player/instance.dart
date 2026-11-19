@@ -391,7 +391,7 @@ class BBPlayer {
   // 更新缓存
   void _updateLocalStorage() {
     _timer?.cancel();
-    _timer = Timer(const Duration(microseconds: 500), () async {
+    _timer = Timer(const Duration(milliseconds: 500), () async {
       final localStorage = await SharedPreferences.getInstance();
       localStorage.setString(
         _storageKeyCurrent,
