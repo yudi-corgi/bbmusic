@@ -16,6 +16,10 @@ class AudioPlayerHandler extends BaseAudioHandler {
       _broadcastState();
     });
     _updateMediaItem();
+    // 调整倍速不会触发 playerStateStream，单独同步，系统才会按新的速度推算通知栏的进度
+    player.audio.speedStream.listen((speed) {
+      _broadcastState();
+    });
     player.audio.durationStream.listen((duration) {
       if (mediaItem.value != null) {
         mediaItem.add(mediaItem.value!.copyWith(duration: duration));

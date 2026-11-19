@@ -71,6 +71,16 @@ class PlayerModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 播放速度
+  double get speed => _audio?.speed ?? 1.0;
+
+  // 设置播放速度。audio.setSpeed 会先同步更新 speed 再等待平台，
+  // 所以不等它完成就通知界面，拖动滑块时数值能立即跟上
+  void setSpeed(double speed) {
+    unawaited(_playerHandler?.player.setSpeed(speed));
+    notifyListeners();
+  }
+
   // 跳转播放进度
   Future<void>? seek(Duration position) => _playerHandler?.seek(position);
 

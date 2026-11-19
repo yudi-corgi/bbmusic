@@ -66,7 +66,7 @@ class PlayerCard extends StatelessWidget {
                       ),
               ),
               const SizedBox(height: 10),
-              // 下载，定时播放
+              // 下载，定时播放，播放速度
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -90,7 +90,26 @@ class PlayerCard extends StatelessWidget {
                       },
                       icon: const Icon(Icons.alarm),
                     ),
-                  )
+                  ),
+                  Tooltip(
+                    message: "播放速度",
+                    child: TextButton(
+                      onPressed: () {
+                        showSpeedSheet(context);
+                      },
+                      child: Text(
+                        speed2label(player.speed),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          // 开了倍速时用主题色高亮
+                          color: player.speed == 1.0
+                              ? Theme.of(context).colorScheme.onSurfaceVariant
+                              : Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               // 进度
@@ -219,6 +238,61 @@ final List<AutoCloseItem> AutoCloseList = [
   AutoCloseItem(label: "30 分钟", value: const Duration(minutes: 30)),
   AutoCloseItem(label: "60 分钟", value: const Duration(minutes: 60)),
 ];
+
+String speed2label(double speed) => "${speed.toStringAsFixed(1)}x";
+
+// 播放速度：0.5x ~ 2.0x，步长 0.1
+void showSpeedSheet(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (BuildContext ctx) {
+      return SafeArea(
+        bottom: true,
+        child: Consumer<PlayerModel>(builder: (context, player, child) {
+          return Padding(
+            padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "播放速度 ${speed2label(player.speed)}",
+                  style: const TextStyle(fontSize: 16),
+                ),
+                Slider(
+                  value: player.speed.clamp(0.5, 2.0),
+                  min: 0.5,
+                  max: 2.0,
+                  divisions: 15,
+                  label: speed2label(player.speed),
+                  onChanged: (v) {
+                    // 消除浮点误差，例如 0.7000000000000001
+                    player.setSpeed((v * 10).round() / 10);
+                  },
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text("0.5x"),
+                    TextButton(
+                      onPressed: player.speed == 1.0
+                          ? null
+                          : () {
+                              player.setSpeed(1.0);
+                            },
+                      child: const Text("恢复 1.0x"),
+                    ),
+                    const Text("2.0x"),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+      );
+    },
+  );
+}
 
 // 定时关闭
 autoClose(BuildContext context) {

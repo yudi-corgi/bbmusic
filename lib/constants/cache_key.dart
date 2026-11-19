@@ -36,6 +36,9 @@ class CacheKey {
   /// 播放进度
   static String playerPosition = 'player_position';
 
+  /// 播放速度
+  static String playerSpeed = 'player_speed';
+
   /// 是否已同步数据库
   static String isSyncDB = 'is_sync_db';
 }

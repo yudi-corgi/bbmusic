@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 final _storageKeyCurrent = CacheKey.playerCurrent;
 final _storageKeyPlayerMode = CacheKey.playerMode;
 final _storageKeyPosition = CacheKey.playerPosition;
+final _storageKeySpeed = CacheKey.playerSpeed;
 final _storageKeyHistoryList = CacheKey.playerHistoryList;
 final _storageKeyShuffleList = CacheKey.playerShuffleList;
 
@@ -217,6 +218,13 @@ class BBPlayer {
       return;
     }
     await next();
+  }
+
+  // 设置播放速度，重启后保留
+  Future<void> setSpeed(double speed) async {
+    await audio.setSpeed(speed);
+    final localStorage = await SharedPreferences.getInstance();
+    await localStorage.setDouble(_storageKeySpeed, speed);
   }
 
   // 切换播放模式
@@ -437,6 +445,12 @@ class BBPlayer {
     String? m = localStorage.getString(_storageKeyPlayerMode);
     if (m != null && m.isNotEmpty) {
       playerMode = PlayerMode.getByValue(int.parse(m));
+    }
+
+    // 播放速度：播放器还没加载歌曲时也可以设置，加载后自动生效
+    final speed = localStorage.getDouble(_storageKeySpeed);
+    if (speed != null) {
+      await audio.setSpeed(speed);
     }
 
     // 旧版本的播放历史，已不再使用
