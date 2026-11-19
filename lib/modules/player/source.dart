@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
@@ -12,13 +13,25 @@ import 'package:just_audio/just_audio.dart';
 
 final audioCacheManage = CacheManager(Config("bbmusicMediaCache"));
 
+/// 边下边播的音源：一首歌只下载一次，播放器的每个 Range 请求各自从下载缓冲区里按位置读取，
+/// 数据还没下载到时等待，下载失败时以错误结束。
 class BBMusicSource extends StreamAudioSource {
-  final List<int> _bytes = [];
-  int? _sourceLength;
-  String _contentType = 'video/mp4';
   final MusicItem music;
-  bool _isInit = false;
   String get _cacheKey => music2cacheKey(music);
+
+  // 下载任务：只启动一次，并发的请求等同一个下载
+  Future<void>? _initFuture;
+  // 按文件总长度一次性分配；[0, _received) 是已下载的数据
+  late Uint8List _buffer;
+  int _total = 0;
+  int _received = 0;
+  String _contentType = 'video/mp4';
+  // 下载失败的原因
+  Object? _error;
+  // 下载有新进展（收到数据、失败）时发一次通知，叫醒等待中的读取器
+  final _changed = StreamController<void>.broadcast();
+
+  BBMusicSource(this.music);
 
   @override
   MediaItem get tag {
@@ -29,67 +42,115 @@ class BBMusicSource extends StreamAudioSource {
     );
   }
 
-  Future<StreamedResponse> getMusicStream(
-    MusicItem music,
-    Function(List<int> data) callback,
-  ) async {
-    final completer = Completer<StreamedResponse>();
+  Future<void> _init() => _initFuture ??= _startDownload();
 
-    service.getMusicUrl(music.id).then((musicUrl) {
-      var request = Request('GET', Uri.parse(musicUrl.url));
-      request.headers.addAll(musicUrl.headers ?? {});
-      Client client = Client();
-      client.send(request).then((response) {
-        var isStart = false;
-        response.stream.listen((List<int> data) {
-          callback(data);
-          if (!isStart) {
-            completer.complete(response);
-            isStart = true;
-          }
-        }, onDone: () async {
-          // 缓冲完成将歌曲添加到缓存
-          var bytes = Uint8List.fromList(_bytes);
-          var ext = musicUrl.url.split('?').first.split('.').last;
-          await audioCacheManage.putFile(
-            musicUrl.url,
-            bytes,
-            key: _cacheKey,
-            fileExtension: ext,
-            maxAge: const Duration(days: 365 * 100),
-          );
-        }, onError: (error) {
-          completer.completeError(error);
-        });
-      }).catchError((error) {
-        completer.completeError(error);
-      });
-    }).catchError((error) {
-      completer.completeError(error);
-    });
-    return completer.future;
-  }
+  static const _timeout = Duration(seconds: 15);
 
-  BBMusicSource(this.music);
-
-  _init() async {
-    if (_isInit) return;
+  // 开始下载：收到响应头（知道总长度）就返回，数据在后台继续接收
+  Future<void> _startDownload() async {
+    final client = Client();
     try {
-      var resp = await getMusicStream(music, (List<int> data) {
-        _bytes.addAll(data);
-      });
-      _sourceLength = resp.contentLength;
-      _contentType = resp.headers['content-type'] ?? 'video/mp4';
-      _isInit = true;
+      final musicUrl = await service.getMusicUrl(music.id);
+      final request = Request('GET', Uri.parse(musicUrl.url));
+      request.headers.addAll(musicUrl.headers ?? {});
+      // 和 Dio 的配置保持一致：15 秒拿不到响应头就算失败
+      final response = await client.send(request).timeout(_timeout);
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+
+      _contentType = response.headers['content-type'] ?? _contentType;
+      final length = response.contentLength;
+
+      // 总长度未知就没法边下边播，只能整首下载完再给播放器
+      if (length == null) {
+        logs.w('音频响应没有 Content-Length，等待整首下载完成');
+        _buffer = await response.stream.toBytes();
+        _total = _received = _buffer.length;
+        client.close();
+        _saveCache(musicUrl.url);
+        return;
+      }
+
+      _total = length;
+      _buffer = Uint8List(length);
+      late StreamSubscription<List<int>> sub;
+      // 连续 15 秒没收到数据就算失败（连接卡死时不会自己报错）
+      sub = response.stream.timeout(_timeout).listen(
+        (data) {
+          if (_received + data.length > _total) {
+            sub.cancel();
+            client.close();
+            _fail(Exception('数据超出声明的长度 $_total'));
+            return;
+          }
+          _buffer.setRange(_received, _received + data.length, data);
+          _received += data.length;
+          _changed.add(null);
+        },
+        onDone: () {
+          client.close();
+          if (_received < _total) {
+            _fail(Exception('下载不完整：$_received / $_total'));
+            return;
+          }
+          _saveCache(musicUrl.url);
+        },
+        onError: (Object e) {
+          client.close();
+          _fail(e);
+        },
+        cancelOnError: true,
+      );
     } catch (e) {
+      client.close();
       BotToast.showText(text: '加载失败');
       logs.e("加载失败", error: e);
       rethrow;
     }
   }
 
+  void _fail(Object e) {
+    logs.e("下载失败", error: e);
+    _error = e;
+    _changed.add(null);
+  }
+
+  // 整首下载完成后写入缓存；下载失败、不完整时不写，避免缓存坏文件
+  Future<void> _saveCache(String url) async {
+    try {
+      final ext = url.split('?').first.split('.').last;
+      await audioCacheManage.putFile(
+        url,
+        _buffer,
+        key: _cacheKey,
+        fileExtension: ext,
+        maxAge: const Duration(days: 365 * 100),
+      );
+    } catch (e) {
+      logs.e("写入缓存失败", error: e);
+    }
+  }
+
+  // 读取器：从 start 输出到 end（不含）。数据没到就等通知，下载失败就以错误结束
+  Stream<List<int>> _read(int start, int end) async* {
+    var pos = start;
+    while (pos < end) {
+      if (_error != null) throw _error!;
+      if (_received > pos) {
+        final to = min(_received, end);
+        // 视图，不复制；这一段已经写好，之后不会再变
+        yield Uint8List.sublistView(_buffer, pos, to);
+        pos = to;
+      } else {
+        // 检查和订阅之间没有 await，不会漏掉通知
+        await _changed.stream.first;
+      }
+    }
+  }
+
+  // 读取缓存
   Future<StreamAudioResponse?> _getCacheFile(int? start, int? end) async {
-    // 读取缓存
     final cacheFile = await audioCacheManage.getFileFromCache(_cacheKey);
 
     if (cacheFile?.file != null) {
@@ -114,26 +175,21 @@ class BBMusicSource extends StreamAudioSource {
     // 缓存判断
     final cacheFile = await _getCacheFile(start, end);
     if (cacheFile != null) {
-      // print('缓存命中');
       return cacheFile;
     }
+    // 加载阶段失败会在这里抛出，代理返回 500，setAudioSources 随之报错
     await _init();
+    // 下载中途已经失败：直接报错，不再交出一个注定失败的流
+    if (_error != null) throw _error!;
     start ??= 0;
-    // print("开始长度: $start");
-    // print("结束长度: $end");
-    // print("bytes.length: ${_bytes.length}");
-    end ??= _bytes.length;
-
-    // 轮询 _bytes 的长度, 等待 _bytes 有足够的数据
-    while (_bytes.length < end) {
-      await Future.delayed(const Duration(milliseconds: 300));
-    }
+    // 播放器要「到结尾」，就给到文件真正的结尾
+    end ??= _total;
 
     return StreamAudioResponse(
-      sourceLength: _sourceLength,
+      sourceLength: _total,
       contentLength: end - start,
       offset: start,
-      stream: Stream.value(_bytes.sublist(start, end)),
+      stream: _read(start, end),
       contentType: _contentType,
       rangeRequestsSupported: true,
     );
