@@ -154,7 +154,6 @@
 
 - [ ] 学习 just_audio 的使用
 - [ ] 拖动到未下载的位置要等下载追上（B 站 CDN 约 100KB/s，拖到 3MB 处等了 20 多秒）：可对该位置单独发 Range 请求，需先确认 B 站 CDN 支持 Range
-- [ ] 切歌后旧歌仍在后台下载到完成
 - [ ] 播放中途出错（如下载失败）后停住，不会提示或切歌：`BBPlayer.playError` 没有被调用
 - [ ] 音频缓存没有大小上限（有效期 100 年）
 - [x] `AudioPlayer.play()` 的 Future 在 Android 上要等到暂停或播完才完成（Windows 的 media_kit 立即完成）；目前没有实际影响，已在 `_play` 加注释
