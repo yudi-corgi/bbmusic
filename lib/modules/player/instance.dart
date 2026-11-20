@@ -34,6 +34,14 @@ class BBPlayer {
   final audio = AudioPlayer();
   // 当前歌曲
   MusicItem? current;
+  // 播放出错的提示：出错后停住并一直显示，用户重新播放或切歌时清除
+  final error = ValueNotifier<String?>(null);
+  // 当前歌曲是否已加载成功：用来区分「加载失败」和「播放中途出错」
+  bool _loaded = false;
+  // 连续加载失败的次数，加载成功时清零
+  int _failCount = 0;
+  // 连续加载失败多少首后停住
+  static const _maxFailCount = 3;
   // 播放列表
   final List<MusicItem> playerList = [];
   // 随机列表：只在随机模式下有内容，和 playerList 是同一批歌曲，顺序打乱
@@ -78,6 +86,10 @@ class BBPlayer {
     // audio.bufferedPositionStream.listen((duration) {
     //   print('缓冲进度：$duration;  总进度：${audio.bufferedPositionStream}');
     // });
+    // 播放中途出错（如下载到一半断网）。加载失败也会从这里报告，但那由 _load 处理，这里跳过
+    audio.errorStream.listen((e) {
+      if (_loaded) playError(e);
+    });
     // 记住播放进度
     var t = DateTime.now();
     audio.positionStream.listen((event) {
@@ -95,13 +107,44 @@ class BBPlayer {
     _timer?.cancel();
   }
 
-  Future<void> playError(e) async {
-    BotToast.showText(text: "播放歌曲失败：$e");
-    log("播放歌曲失败：$e");
-    // 下一首
-    // 延时 2 s 后再播放下一首
+  // 播放中途出错（如下载到一半断网）：停住并记录提示，不自动切歌
+  Future<void> playError(Object e) async {
+    // 同一次失败可能既抛出异常、又从 errorStream 报告，只处理一次
+    if (error.value != null) return;
+    final name = current?.name ?? "未知";
+    log("歌曲 $name 播放失败：$e");
+    await _stopWithError("歌曲 $name 播放失败");
+  }
+
+  // 加载失败（如视频已删除、断网）：2 秒后切下一首；
+  // 连续失败 _maxFailCount 首就停住，避免断网时把整个列表刷一遍
+  Future<void> _loadFailed(Object e) async {
+    final music = current;
+    _failCount++;
+    log("歌曲 ${music?.name} 加载失败（连续第 $_failCount 首）：$e");
+    if (_failCount >= _maxFailCount) {
+      _failCount = 0;
+      await _stopWithError("连续 $_maxFailCount 首歌曲加载失败，已停止播放，请检查网络");
+      return;
+    }
+    // 列表里只有这一首，切不了
+    if (activeList.length <= 1) {
+      _failCount = 0;
+      await _stopWithError("歌曲 ${music?.name} 加载失败");
+      return;
+    }
+    BotToast.showText(text: "歌曲 ${music?.name} 加载失败，2 秒后播放下一首");
     await Future.delayed(const Duration(seconds: 2));
+    // 等待期间用户已经切了别的歌，就不再自动切
+    if (current?.id != music?.id) return;
     await next();
+  }
+
+  // 停住并显示出错提示（底部播放条和播放卡片），用户重新播放或切歌时清除
+  Future<void> _stopWithError(String toast) async {
+    error.value = "播放失败，点击播放重试";
+    BotToast.showText(text: toast);
+    await audio.pause();
   }
 
   // 播放
@@ -159,15 +202,7 @@ class BBPlayer {
       }
       _updateLocalStorage();
     } catch (e) {
-      audio.stop();
-      audio.clearAudioSources();
-      final msg = "歌曲 ${music?.name ?? "未知"} 播放失败";
-      BotToast.showText(text: "$msg：$e");
-      log("$msg：$e");
-      // 下一首
-      // 延时 2 s 后再播放下一首
-      await Future.delayed(const Duration(seconds: 2));
-      await next();
+      await playError(e);
     }
     // notifyListeners();
   }
@@ -375,16 +410,54 @@ class BBPlayer {
     // 卸载已加载的音频
     await audio.clearAudioSources();
     current = null;
+    error.value = null;
+    _loaded = false;
     _updateLocalStorage();
   }
 
   Future<void> _play({MusicItem? music}) async {
-    if (music != null) {
-      await audio.setAudioSources([BBMusicSource(music)]);
+    // 用户重新播放或切歌：清除出错提示
+    error.value = null;
+    // 出错或启动时恢复失败后，播放器是 idle，原来的音源已不可用（BBMusicSource 失败后不会重试）：
+    // 重新创建音源，从原来的进度继续
+    final reload = music == null && audio.processingState == ProcessingState.idle;
+    final toLoad = music ?? (reload ? current : null);
+    if (toLoad != null) {
+      try {
+        await _load(toLoad, position: reload ? audio.position : null);
+      } on PlayerInterruptedException {
+        // 加载过程中又切了歌，旧的加载被打断，不算失败
+        return;
+      } catch (e) {
+        await _loadFailed(e);
+        return;
+      }
     }
 
     // 注意：Android 上 play() 要到暂停或播完才返回；要判断是否已开始播放，请监听 playerStateStream
     await audio.play();
+  }
+
+  // 加载歌曲，加载失败时抛出异常。
+  // Android 上加载失败时 setAudioSources 会抛异常；Windows（media_kit）上只从 errorStream 报告，
+  // setAudioSources 会一直等着不返回。所以同时监听 errorStream，哪边先报错就算失败
+  Future<void> _load(MusicItem music, {Duration? position}) async {
+    _loaded = false;
+    final failed = Completer<void>();
+    final sub = audio.errorStream.listen((e) {
+      if (!failed.isCompleted) failed.completeError(e);
+    });
+    try {
+      // Future.any：取最先完成的那个，另一个之后再出错也会被忽略
+      await Future.any([
+        audio.setAudioSources([BBMusicSource(music)], initialPosition: position),
+        failed.future,
+      ]);
+      _loaded = true;
+      _failCount = 0;
+    } finally {
+      await sub.cancel();
+    }
   }
 
   // 缓存播放进度
@@ -434,11 +507,9 @@ class BBPlayer {
 
       // 恢复上次的歌曲和进度：只加载、不播放；加载失败（如断网）时只记日志
       final pos = localStorage.getInt(_storageKeyPosition) ?? 0;
-      audio.setAudioSources([BBMusicSource(current!)], initialPosition: Duration(milliseconds: pos))
-        .catchError((e) {
-          log('恢复上次播放失败：$e');
-          return null;
-        });
+      _load(current!, position: Duration(milliseconds: pos)).catchError((e) {
+        log('恢复上次播放失败：$e');
+      });
     }
 
     // 播放模式

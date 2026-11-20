@@ -50,15 +50,39 @@ class PlayInfo extends StatelessWidget {
 
         return Expanded(
           flex: 1,
-          child: Text(
-            name,
-            style: const TextStyle(
-              fontSize: 16,
-              overflow: TextOverflow.ellipsis,
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 16,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (player.error != null) PlayErrorText(player.error!),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+/// 播放出错的提示：底部播放条和播放卡片共用
+class PlayErrorText extends StatelessWidget {
+  final String text;
+  const PlayErrorText(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 12,
+        color: Theme.of(context).colorScheme.error,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }

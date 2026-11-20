@@ -14,6 +14,8 @@ class PlayerModel extends ChangeNotifier {
   AudioPlayerHandler? _playerHandler;
   // 当前歌曲
   MusicItem? get current => _playerHandler?.current;
+  // 播放出错的提示，没有出错时为 null
+  String? get error => _playerHandler?.player.error.value;
   // 歌曲是否加载
   bool get isLoading => _playerHandler?.player.isLoading ?? false;
   // 是否正在播放
@@ -42,6 +44,7 @@ class PlayerModel extends ChangeNotifier {
     // 后台服务
     _playerHandler = playerHandler;
     await playerHandler.player.init();
+    playerHandler.player.error.addListener(notifyListeners);
     _audio?.playerStateStream.listen((event) {
       notifyListeners();
     });

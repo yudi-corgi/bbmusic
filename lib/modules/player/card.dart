@@ -35,12 +35,17 @@ class PlayerCard extends StatelessWidget {
                   right: 30,
                   bottom: 20,
                 ),
-                child: Text(
-                  player.current!.name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                child: Column(
+                  children: [
+                    Text(
+                      player.current!.name,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (player.error != null) PlayErrorText(player.error!),
+                  ],
                 ),
               ),
               // 封面
