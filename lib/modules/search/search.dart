@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bbmusic/components/sheet/bottom_sheet.dart';
 import 'package:bbmusic/database/database.dart';
+import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
 import 'package:bbmusic/utils/clear_html_tags.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -104,6 +105,7 @@ class _SearchViewState extends State<SearchView> {
   // 单个歌曲点击
   void _onMusicClickHandler(SearchItem detail) {
     final player = Provider.of<PlayerModel>(context, listen: false);
+    final downloader = Provider.of<DownloadModel>(context, listen: false);
     final colorScheme = Theme.of(context).colorScheme;
 
     final music = MusicItem(
@@ -135,7 +137,9 @@ class _SearchViewState extends State<SearchView> {
       SheetItem(
         title: const Text('下载'),
         icon: Icon(Icons.download, color: colorScheme.primary),
-        onPressed: () {},
+        onPressed: () {
+          downloader.download([music]);
+        },
       ),
       SheetItem(
         title: const Text('添加到歌单'),
