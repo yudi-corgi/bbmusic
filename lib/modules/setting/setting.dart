@@ -129,26 +129,7 @@ class SettingView extends StatelessWidget {
               );
             },
           ),
-          ListTile(
-            title: const Text("清理缓存"),
-            leading: const Icon(Icons.cleaning_services),
-            iconColor: colorScheme.primary,
-            onTap: () async {
-
-              final confirmed = await showConfirmDialog(context, title: "清理缓存", content: "已缓存的歌曲和封面需要重新下载，确定清理吗？", confirmText: "清理");
-              if (!confirmed) {
-                return;
-              }
-
-              try {
-                await localDataManage.clearCache();
-                BotToast.showText(text: '缓存已清理');
-              } catch (e) {
-                logs.e("缓存清理失败", error: e);
-                BotToast.showText(text: "部分缓存正在使用，未能完全清理");
-              }
-            },
-          ),
+          const ClearCacheTile(),
           ListTile(
             title: const Text("清除所有数据"),
             leading: const Icon(Icons.delete_forever),
@@ -161,4 +142,68 @@ class SettingView extends StatelessWidget {
       ),
     );
   }
+}
+
+// 清理缓存：右侧显示缓存占用的空间，清理后重新统计
+class ClearCacheTile extends StatefulWidget {
+  const ClearCacheTile({super.key});
+
+  @override
+  State<ClearCacheTile> createState() => _ClearCacheTileState();
+}
+
+class _ClearCacheTileState extends State<ClearCacheTile> {
+  // 统计目录要读磁盘，是异步的，用 FutureBuilder 显示结果
+  late Future<int> _size = localDataManage.cacheSize();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ListTile(
+      title: const Text("清理缓存"),
+      leading: const Icon(Icons.cleaning_services),
+      iconColor: colorScheme.primary,
+      trailing: FutureBuilder<int>(
+        future: _size,
+        builder: (context, snapshot) {
+          return Text(
+            snapshot.hasData ? formatSize(snapshot.data!) : "",
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
+          );
+        },
+      ),
+      onTap: () async {
+        final confirmed = await showConfirmDialog(context, title: "清理缓存", content: "已缓存的歌曲和封面需要重新下载，确定清理吗？", confirmText: "清理");
+        if (!confirmed) {
+          return;
+        }
+
+        try {
+          await localDataManage.clearCache();
+          BotToast.showText(text: '缓存已清理');
+        } catch (e) {
+          logs.e("缓存清理失败", error: e);
+          BotToast.showText(text: "部分缓存正在使用，未能完全清理");
+        }
+        // 正在播放的歌曲可能删不掉，所以重新统计，而不是直接显示 0
+        if (mounted) {
+          setState(() {
+            _size = localDataManage.cacheSize();
+          });
+        }
+      },
+    );
+  }
+}
+
+// 字节数转成 KB / MB / GB
+String formatSize(int bytes) {
+  const units = ["B", "KB", "MB", "GB"];
+  var size = bytes.toDouble();
+  var i = 0;
+  while (size >= 1024 && i < units.length - 1) {
+    size /= 1024;
+    i++;
+  }
+  return i == 0 ? "$bytes B" : "${size.toStringAsFixed(1)} ${units[i]}";
 }

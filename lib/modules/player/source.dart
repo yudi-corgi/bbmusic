@@ -11,7 +11,9 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart';
 import 'package:just_audio/just_audio.dart';
 
-final audioCacheManage = CacheManager(Config("bbmusicMediaCache"));
+// 音频缓存的 key，也是缓存目录名（临时目录下）
+const audioCacheKey = "bbmusicMediaCache";
+final audioCacheManage = CacheManager(Config(audioCacheKey));
 
 /// 边下边播的音源：一首歌只下载一次，播放器的每个 Range 请求各自从下载缓冲区里按位置读取，
 /// 数据还没下载到时等待，下载失败时以错误结束。

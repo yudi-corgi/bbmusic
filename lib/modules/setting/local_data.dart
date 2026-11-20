@@ -27,6 +27,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalDataManage {
@@ -372,6 +373,21 @@ class LocalDataManage {
     PaintingBinding.instance.imageCache.clear(); // 清理图片（解码后 Dart 内存）
     await DefaultCacheManager().emptyCache();    // 清理图片（解码前磁盘缓存，CachedNetworkImage）
     await audioCacheManage.emptyCache();         // 清理音频
+  }
+
+  // 缓存占用的空间（字节）：封面和歌曲的缓存目录大小之和。
+  // 不用 CacheManager 自带的 getCacheSize：它只统计下载时记录的大小，歌曲是 putFile 存的，没有记录
+  Future<int> cacheSize() async {
+    final temp = await getTemporaryDirectory();
+    var total = 0;
+    for (final key in [DefaultCacheManager.key, audioCacheKey]) {
+      final dir = Directory(path.join(temp.path, key));
+      if (!await dir.exists()) continue;
+      await for (final file in dir.list(recursive: true)) {
+        if (file is File) total += await file.length();
+      }
+    }
+    return total;
   }
 
 }
