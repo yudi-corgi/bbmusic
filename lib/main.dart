@@ -5,6 +5,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
+import 'package:bbmusic/modules/setting/setting.dart';
 import 'package:bbmusic/modules/setting/theme/model.dart';
 import 'package:bbmusic/utils/update_version.dart';
 import 'package:bbmusic/utils/window_manage.dart';
@@ -55,6 +56,9 @@ void main() async {
   await themeModel.load();
 
   runApp(App(themeModel: themeModel));
+
+  // 删除缓存目录里没有记录的文件，在后台进行，不影响启动
+  unawaited(localDataManage.cleanOrphanCache());
 
   // 延迟一秒检查版本号
   Timer(const Duration(seconds: 1), () {

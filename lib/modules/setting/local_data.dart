@@ -371,23 +371,83 @@ class LocalDataManage {
   // 清理缓存
   Future<void> clearCache() async {
     PaintingBinding.instance.imageCache.clear(); // 清理图片（解码后 Dart 内存）
-    await DefaultCacheManager().emptyCache();    // 清理图片（解码前磁盘缓存，CachedNetworkImage）
-    await audioCacheManage.emptyCache();         // 清理音频
-  }
-
-  // 缓存占用的空间（字节）：封面和歌曲的缓存目录大小之和。
-  // 不用 CacheManager 自带的 getCacheSize：它只统计下载时记录的大小，歌曲是 putFile 存的，没有记录
-  Future<int> cacheSize() async {
-    final temp = await getTemporaryDirectory();
-    var total = 0;
-    for (final key in [DefaultCacheManager.key, audioCacheKey]) {
-      final dir = Directory(path.join(temp.path, key));
-      if (!await dir.exists()) continue;
-      await for (final file in dir.list(recursive: true)) {
-        if (file is File) total += await file.length();
+    // emptyCache 只清掉了缓存记录：flutter_cache_manager 3.4.0 删除文件时只用了文件名、没拼缓存目录
+    // （cache_store.dart:185），找不到文件就跳过，文件本身一直留在磁盘上。所以清掉记录后再自己删除文件
+    await DefaultCacheManager().emptyCache();    // 图片（CachedNetworkImage 的磁盘缓存）
+    await audioCacheManage.emptyCache();         // 音频
+    Object? error;
+    for (final file in await _cacheFiles()) {
+      try {
+        await file.delete();
+      } catch (e) {
+        // 正在使用的文件（如正在播放的歌）删不掉，跳过，继续删其他的
+        error = e;
       }
     }
+    if (error != null) throw error;
+  }
+
+  // 缓存占用的空间（字节）。
+  // 不用 CacheManager 自带的 getCacheSize：它只统计下载时记录的大小，歌曲是 putFile 存的，没有记录
+  Future<int> cacheSize() async {
+    var total = 0;
+    for (final file in await _cacheFiles()) {
+      total += await file.length();
+    }
     return total;
+  }
+
+  // 删除缓存目录里没有记录的文件（孤儿文件）。
+  // flutter_cache_manager 的自动清理只删了记录、没删文件。
+  // 这些文件再也不会被读到，也不会再被删除，所以启动时补删一次
+  Future<void> cleanOrphanCache() async {
+    try {
+      for (final manager in _cacheManagers) {
+        final repo = manager.config.repo;
+        // CacheManager 创建时已经打开过，这里再 open 只是等它读完索引，不会重复读取
+        await repo.open();
+        final names = (await repo.getAllObjects()).map((o) => o.relativePath).toSet();
+        await repo.close();
+
+        var count = 0;
+        for (final file in await _filesIn(await _cacheDir(manager))) {
+          if (names.contains(path.basename(file.path))) continue;
+          // 刚写入的文件可能还没来得及写记录（先存文件、再写记录），跳过最近 10 分钟的
+          final age = DateTime.now().difference(await file.lastModified());
+          if (age < const Duration(minutes: 10)) continue;
+          await file.delete();
+          count++;
+        }
+        if (count > 0) {
+          logs.i('删除了 ${manager.config.cacheKey} 里 $count 个没有记录的缓存文件');
+        }
+      }
+    } catch (e) {
+      // 文件被占用等原因删除失败，下次启动再试
+      logs.e('清理孤儿缓存文件失败', error: e);
+    }
+  }
+
+  // 两个缓存：封面（CachedNetworkImage）和歌曲
+  List<CacheManager> get _cacheManagers => [DefaultCacheManager(), audioCacheManage];
+
+  // 缓存目录：临时目录下，以 cacheKey 命名
+  Future<Directory> _cacheDir(CacheManager manager) async {
+    final temp = await getTemporaryDirectory();
+    return Directory(path.join(temp.path, manager.config.cacheKey));
+  }
+
+  // 目录下的所有文件，目录不存在时为空
+  Future<List<File>> _filesIn(Directory dir) async {
+    if (!await dir.exists()) return [];
+    return dir.list(recursive: true).where((f) => f is File).cast<File>().toList();
+  }
+
+  // 两个缓存目录里的所有文件
+  Future<List<File>> _cacheFiles() async {
+    return [
+      for (final manager in _cacheManagers) ...await _filesIn(await _cacheDir(manager)),
+    ];
   }
 
 }
