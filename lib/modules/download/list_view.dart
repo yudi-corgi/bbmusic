@@ -84,7 +84,6 @@ class _DownloadingList extends StatelessWidget {
       itemCount: tasks.length,
       itemBuilder: (context, index) {
         final task = tasks[index];
-        final failed = task.status == DownloadStatus.fail;
         return ListTile(
           title: Text(
             task.music.name,
@@ -95,14 +94,26 @@ class _DownloadingList extends StatelessWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (failed)
-                IconButton(
-                  tooltip: '重试',
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () => model.retry(task),
-                ),
+              // 等待中、下载中：暂停；已暂停：继续；失败：重试
+              switch (task.status) {
+                DownloadStatus.waiting || DownloadStatus.downloading => IconButton(
+                    tooltip: '暂停',
+                    icon: const Icon(Icons.pause),
+                    onPressed: () => model.pause(task),
+                  ),
+                DownloadStatus.paused => IconButton(
+                    tooltip: '继续',
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () => model.resume(task),
+                  ),
+                DownloadStatus.fail => IconButton(
+                    tooltip: '重试',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () => model.resume(task),
+                  ),
+              },
               IconButton(
-                tooltip: failed ? '移除' : '取消',
+                tooltip: '取消',
                 icon: const Icon(Icons.close),
                 onPressed: () => model.cancel(task),
               ),
@@ -114,7 +125,7 @@ class _DownloadingList extends StatelessWidget {
   }
 }
 
-// 任务状态：等待中 / 进度条和大小 / 下载失败
+// 任务状态：等待中 / 进度条、大小和网速 / 已暂停 / 下载失败
 class _TaskStatus extends StatelessWidget {
   final DownloadTask task;
 
@@ -129,30 +140,35 @@ class _TaskStatus extends StatelessWidget {
           '下载失败',
           style: TextStyle(color: colorScheme.error),
         ),
-      DownloadStatus.downloading => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      DownloadStatus.downloading =>
+        _progress(task.progress, '${formatSize(task.speed)}/s'),
+      // 暂停时总大小未知的话，进度条显示为空，不要来回滚动
+      DownloadStatus.paused => _progress(task.progress ?? 0, '已暂停'),
+    };
+  }
+
+  // 进度条，下面一行：左边是已下载 / 总大小，右边是 right，即对应描述文本
+  Widget _progress(double? value, String right) {
+    const style = TextStyle(fontSize: 12);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 6),
+        LinearProgressIndicator(value: value),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const SizedBox(height: 6),
-            LinearProgressIndicator(value: task.progress),
-            const SizedBox(height: 4),
-            // 左边：已下载 / 总大小；右边：网速
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  task.total > 0
-                      ? '${formatSize(task.received)} / ${formatSize(task.total)}'
-                      : formatSize(task.received),
-                  style: const TextStyle(fontSize: 12),
-                ),
-                Text(
-                  '${formatSize(task.speed)}/s',
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ],
+            Text(
+              task.total > 0
+                  ? '${formatSize(task.received)} / ${formatSize(task.total)}'
+                  : formatSize(task.received),
+              style: style,
             ),
+            Text(right, style: style),
           ],
         ),
-    };
+      ],
+    );
   }
 }

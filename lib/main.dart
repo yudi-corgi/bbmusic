@@ -88,7 +88,9 @@ class App extends StatelessWidget {
           lazy: false, 
           // 直接初始化歌单源与歌单
           create: (context) => MusicOrderOriginSettingModel()..init()), 
-        ChangeNotifierProvider(create: (context) => DownloadModel()),
+        ChangeNotifierProvider(
+          lazy: false, 
+          create: (context) => DownloadModel()..init()),
       ],
       child: Consumer<ThemeModel> (
         builder: (context, themeModel, _) {

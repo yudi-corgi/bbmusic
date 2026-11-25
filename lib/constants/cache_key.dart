@@ -39,6 +39,9 @@ class CacheKey {
   /// 播放速度
   static String playerSpeed = 'player_speed';
 
+  /// 未完成的下载任务
+  static String downloadTasks = 'download_tasks';
+
   /// 是否已同步数据库
   static String isSyncDB = 'is_sync_db';
 }
