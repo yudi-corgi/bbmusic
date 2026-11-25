@@ -1,4 +1,5 @@
 import 'package:bbmusic/database/entity/cloud_music_order.entity.dart';
+import 'package:bbmusic/database/entity/download_record.entity.dart';
 import 'package:bbmusic/database/entity/local_music_list.entity.dart';
 import 'package:bbmusic/database/entity/local_music_order.entity.dart';
 import 'package:bbmusic/database/entity/open_music_order_url.entity.dart';
@@ -17,6 +18,7 @@ part 'database.g.dart';
   OpenMusicOrderUrlEntity,
   PlayerListEntity,
   SearchHistoryEntity,
+  DownloadRecordEntity,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase._([QueryExecutor? executor]) : super(executor ?? _openConnection());
@@ -24,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
@@ -64,6 +66,10 @@ class AppDatabase extends _$AppDatabase {
               '(SELECT MIN(rowid) FROM local_music_list GROUP BY order_id, music_id)',
             );
             await m.create(ukLocalMusicListOrderMusic);
+          }
+          if (from < 3) {
+            // 新增下载记录表
+            await m.createTable(downloadRecordEntity);
           }
         });
       },

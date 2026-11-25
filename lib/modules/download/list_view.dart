@@ -58,7 +58,7 @@ class _DownloadListViewState extends State<DownloadListView>
               controller: _tabController,
               children: const [
                 _DownloadingList(),
-                Text('已下载'),
+                _DownloadedList(),
               ],
             ),
           ),
@@ -171,4 +171,49 @@ class _TaskStatus extends StatelessWidget {
       ],
     );
   }
+}
+
+// 已下载：下载完成的记录，最新的在前
+class _DownloadedList extends StatelessWidget {
+  const _DownloadedList();
+
+  @override
+  Widget build(BuildContext context) {
+    final records = context.watch<DownloadModel>().records;
+    if (records.isEmpty) {
+      return const Center(child: Text('还没有下载过歌曲'));
+    }
+    final colorScheme = Theme.of(context).colorScheme;
+    return ListView.builder(
+      itemCount: records.length,
+      itemBuilder: (context, index) {
+        final record = records[index];
+        return ListTile(
+          title: Text(
+            record.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          // 歌手 · 大小 · 下载时间；没有歌手时不显示
+          subtitle: Text(
+            [
+              if (record.author?.isNotEmpty ?? false) record.author!,
+              formatSize(record.size),
+              _formatTime(record.createdAt),
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// 下载时间，如 2026-11-25 16:20
+String _formatTime(DateTime time) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${time.year}-${two(time.month)}-${two(time.day)} '
+      '${two(time.hour)}:${two(time.minute)}';
 }

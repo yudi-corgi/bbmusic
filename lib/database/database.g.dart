@@ -2092,6 +2092,499 @@ class SearchHistoryEntityCompanion
   }
 }
 
+class $DownloadRecordEntityTable extends DownloadRecordEntity
+    with TableInfo<$DownloadRecordEntityTable, DownloadRecordEntityData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadRecordEntityTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _musicIdMeta =
+      const VerificationMeta('musicId');
+  @override
+  late final GeneratedColumn<String> musicId = GeneratedColumn<String>(
+      'music_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _durationMeta =
+      const VerificationMeta('duration');
+  @override
+  late final GeneratedColumn<int> duration = GeneratedColumn<int>(
+      'duration', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _coverMeta = const VerificationMeta('cover');
+  @override
+  late final GeneratedColumn<String> cover = GeneratedColumn<String>(
+      'cover', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _authorMeta = const VerificationMeta('author');
+  @override
+  late final GeneratedColumn<String> author = GeneratedColumn<String>(
+      'author', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+      'origin', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+      'path', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+      'size', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        musicId,
+        name,
+        duration,
+        cover,
+        author,
+        origin,
+        path,
+        size,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'download_record';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<DownloadRecordEntityData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('music_id')) {
+      context.handle(_musicIdMeta,
+          musicId.isAcceptableOrUnknown(data['music_id']!, _musicIdMeta));
+    } else if (isInserting) {
+      context.missing(_musicIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('duration')) {
+      context.handle(_durationMeta,
+          duration.isAcceptableOrUnknown(data['duration']!, _durationMeta));
+    } else if (isInserting) {
+      context.missing(_durationMeta);
+    }
+    if (data.containsKey('cover')) {
+      context.handle(
+          _coverMeta, cover.isAcceptableOrUnknown(data['cover']!, _coverMeta));
+    }
+    if (data.containsKey('author')) {
+      context.handle(_authorMeta,
+          author.isAcceptableOrUnknown(data['author']!, _authorMeta));
+    }
+    if (data.containsKey('origin')) {
+      context.handle(_originMeta,
+          origin.isAcceptableOrUnknown(data['origin']!, _originMeta));
+    } else if (isInserting) {
+      context.missing(_originMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+          _pathMeta, path.isAcceptableOrUnknown(data['path']!, _pathMeta));
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+          _sizeMeta, size.isAcceptableOrUnknown(data['size']!, _sizeMeta));
+    } else if (isInserting) {
+      context.missing(_sizeMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DownloadRecordEntityData map(Map<String, dynamic> data,
+      {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DownloadRecordEntityData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      musicId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}music_id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      duration: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}duration'])!,
+      cover: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cover']),
+      author: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}author']),
+      origin: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}origin'])!,
+      path: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}path'])!,
+      size: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}size'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $DownloadRecordEntityTable createAlias(String alias) {
+    return $DownloadRecordEntityTable(attachedDatabase, alias);
+  }
+}
+
+class DownloadRecordEntityData extends DataClass
+    implements Insertable<DownloadRecordEntityData> {
+  final int id;
+  final String musicId;
+  final String name;
+  final int duration;
+  final String? cover;
+  final String? author;
+  final String origin;
+  final String path;
+  final int size;
+  final DateTime createdAt;
+  const DownloadRecordEntityData(
+      {required this.id,
+      required this.musicId,
+      required this.name,
+      required this.duration,
+      this.cover,
+      this.author,
+      required this.origin,
+      required this.path,
+      required this.size,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['music_id'] = Variable<String>(musicId);
+    map['name'] = Variable<String>(name);
+    map['duration'] = Variable<int>(duration);
+    if (!nullToAbsent || cover != null) {
+      map['cover'] = Variable<String>(cover);
+    }
+    if (!nullToAbsent || author != null) {
+      map['author'] = Variable<String>(author);
+    }
+    map['origin'] = Variable<String>(origin);
+    map['path'] = Variable<String>(path);
+    map['size'] = Variable<int>(size);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  DownloadRecordEntityCompanion toCompanion(bool nullToAbsent) {
+    return DownloadRecordEntityCompanion(
+      id: Value(id),
+      musicId: Value(musicId),
+      name: Value(name),
+      duration: Value(duration),
+      cover:
+          cover == null && nullToAbsent ? const Value.absent() : Value(cover),
+      author:
+          author == null && nullToAbsent ? const Value.absent() : Value(author),
+      origin: Value(origin),
+      path: Value(path),
+      size: Value(size),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory DownloadRecordEntityData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DownloadRecordEntityData(
+      id: serializer.fromJson<int>(json['id']),
+      musicId: serializer.fromJson<String>(json['musicId']),
+      name: serializer.fromJson<String>(json['name']),
+      duration: serializer.fromJson<int>(json['duration']),
+      cover: serializer.fromJson<String?>(json['cover']),
+      author: serializer.fromJson<String?>(json['author']),
+      origin: serializer.fromJson<String>(json['origin']),
+      path: serializer.fromJson<String>(json['path']),
+      size: serializer.fromJson<int>(json['size']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'musicId': serializer.toJson<String>(musicId),
+      'name': serializer.toJson<String>(name),
+      'duration': serializer.toJson<int>(duration),
+      'cover': serializer.toJson<String?>(cover),
+      'author': serializer.toJson<String?>(author),
+      'origin': serializer.toJson<String>(origin),
+      'path': serializer.toJson<String>(path),
+      'size': serializer.toJson<int>(size),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  DownloadRecordEntityData copyWith(
+          {int? id,
+          String? musicId,
+          String? name,
+          int? duration,
+          Value<String?> cover = const Value.absent(),
+          Value<String?> author = const Value.absent(),
+          String? origin,
+          String? path,
+          int? size,
+          DateTime? createdAt}) =>
+      DownloadRecordEntityData(
+        id: id ?? this.id,
+        musicId: musicId ?? this.musicId,
+        name: name ?? this.name,
+        duration: duration ?? this.duration,
+        cover: cover.present ? cover.value : this.cover,
+        author: author.present ? author.value : this.author,
+        origin: origin ?? this.origin,
+        path: path ?? this.path,
+        size: size ?? this.size,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  DownloadRecordEntityData copyWithCompanion(
+      DownloadRecordEntityCompanion data) {
+    return DownloadRecordEntityData(
+      id: data.id.present ? data.id.value : this.id,
+      musicId: data.musicId.present ? data.musicId.value : this.musicId,
+      name: data.name.present ? data.name.value : this.name,
+      duration: data.duration.present ? data.duration.value : this.duration,
+      cover: data.cover.present ? data.cover.value : this.cover,
+      author: data.author.present ? data.author.value : this.author,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      path: data.path.present ? data.path.value : this.path,
+      size: data.size.present ? data.size.value : this.size,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadRecordEntityData(')
+          ..write('id: $id, ')
+          ..write('musicId: $musicId, ')
+          ..write('name: $name, ')
+          ..write('duration: $duration, ')
+          ..write('cover: $cover, ')
+          ..write('author: $author, ')
+          ..write('origin: $origin, ')
+          ..write('path: $path, ')
+          ..write('size: $size, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, musicId, name, duration, cover, author,
+      origin, path, size, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DownloadRecordEntityData &&
+          other.id == this.id &&
+          other.musicId == this.musicId &&
+          other.name == this.name &&
+          other.duration == this.duration &&
+          other.cover == this.cover &&
+          other.author == this.author &&
+          other.origin == this.origin &&
+          other.path == this.path &&
+          other.size == this.size &&
+          other.createdAt == this.createdAt);
+}
+
+class DownloadRecordEntityCompanion
+    extends UpdateCompanion<DownloadRecordEntityData> {
+  final Value<int> id;
+  final Value<String> musicId;
+  final Value<String> name;
+  final Value<int> duration;
+  final Value<String?> cover;
+  final Value<String?> author;
+  final Value<String> origin;
+  final Value<String> path;
+  final Value<int> size;
+  final Value<DateTime> createdAt;
+  const DownloadRecordEntityCompanion({
+    this.id = const Value.absent(),
+    this.musicId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.duration = const Value.absent(),
+    this.cover = const Value.absent(),
+    this.author = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.path = const Value.absent(),
+    this.size = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  DownloadRecordEntityCompanion.insert({
+    this.id = const Value.absent(),
+    required String musicId,
+    required String name,
+    required int duration,
+    this.cover = const Value.absent(),
+    this.author = const Value.absent(),
+    required String origin,
+    required String path,
+    required int size,
+    this.createdAt = const Value.absent(),
+  })  : musicId = Value(musicId),
+        name = Value(name),
+        duration = Value(duration),
+        origin = Value(origin),
+        path = Value(path),
+        size = Value(size);
+  static Insertable<DownloadRecordEntityData> custom({
+    Expression<int>? id,
+    Expression<String>? musicId,
+    Expression<String>? name,
+    Expression<int>? duration,
+    Expression<String>? cover,
+    Expression<String>? author,
+    Expression<String>? origin,
+    Expression<String>? path,
+    Expression<int>? size,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (musicId != null) 'music_id': musicId,
+      if (name != null) 'name': name,
+      if (duration != null) 'duration': duration,
+      if (cover != null) 'cover': cover,
+      if (author != null) 'author': author,
+      if (origin != null) 'origin': origin,
+      if (path != null) 'path': path,
+      if (size != null) 'size': size,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  DownloadRecordEntityCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? musicId,
+      Value<String>? name,
+      Value<int>? duration,
+      Value<String?>? cover,
+      Value<String?>? author,
+      Value<String>? origin,
+      Value<String>? path,
+      Value<int>? size,
+      Value<DateTime>? createdAt}) {
+    return DownloadRecordEntityCompanion(
+      id: id ?? this.id,
+      musicId: musicId ?? this.musicId,
+      name: name ?? this.name,
+      duration: duration ?? this.duration,
+      cover: cover ?? this.cover,
+      author: author ?? this.author,
+      origin: origin ?? this.origin,
+      path: path ?? this.path,
+      size: size ?? this.size,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (musicId.present) {
+      map['music_id'] = Variable<String>(musicId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (duration.present) {
+      map['duration'] = Variable<int>(duration.value);
+    }
+    if (cover.present) {
+      map['cover'] = Variable<String>(cover.value);
+    }
+    if (author.present) {
+      map['author'] = Variable<String>(author.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadRecordEntityCompanion(')
+          ..write('id: $id, ')
+          ..write('musicId: $musicId, ')
+          ..write('name: $name, ')
+          ..write('duration: $duration, ')
+          ..write('cover: $cover, ')
+          ..write('author: $author, ')
+          ..write('origin: $origin, ')
+          ..write('path: $path, ')
+          ..write('size: $size, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2107,6 +2600,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $PlayerListEntityTable(this);
   late final $SearchHistoryEntityTable searchHistoryEntity =
       $SearchHistoryEntityTable(this);
+  late final $DownloadRecordEntityTable downloadRecordEntity =
+      $DownloadRecordEntityTable(this);
   late final Index ukLocalMusicListOrderMusic = Index(
       'uk_local_music_list_order_music',
       'CREATE UNIQUE INDEX uk_local_music_list_order_music ON local_music_list (order_id, music_id)');
@@ -2123,6 +2618,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         openMusicOrderUrlEntity,
         playerListEntity,
         searchHistoryEntity,
+        downloadRecordEntity,
         ukLocalMusicListOrderMusic,
         ukOpenMusicOrderUrl
       ];
@@ -3291,6 +3787,254 @@ typedef $$SearchHistoryEntityTableProcessedTableManager = ProcessedTableManager<
     ),
     SearchHistoryEntityData,
     PrefetchHooks Function()>;
+typedef $$DownloadRecordEntityTableCreateCompanionBuilder
+    = DownloadRecordEntityCompanion Function({
+  Value<int> id,
+  required String musicId,
+  required String name,
+  required int duration,
+  Value<String?> cover,
+  Value<String?> author,
+  required String origin,
+  required String path,
+  required int size,
+  Value<DateTime> createdAt,
+});
+typedef $$DownloadRecordEntityTableUpdateCompanionBuilder
+    = DownloadRecordEntityCompanion Function({
+  Value<int> id,
+  Value<String> musicId,
+  Value<String> name,
+  Value<int> duration,
+  Value<String?> cover,
+  Value<String?> author,
+  Value<String> origin,
+  Value<String> path,
+  Value<int> size,
+  Value<DateTime> createdAt,
+});
+
+class $$DownloadRecordEntityTableFilterComposer
+    extends Composer<_$AppDatabase, $DownloadRecordEntityTable> {
+  $$DownloadRecordEntityTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get musicId => $composableBuilder(
+      column: $table.musicId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get duration => $composableBuilder(
+      column: $table.duration, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cover => $composableBuilder(
+      column: $table.cover, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get author => $composableBuilder(
+      column: $table.author, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get origin => $composableBuilder(
+      column: $table.origin, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get path => $composableBuilder(
+      column: $table.path, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get size => $composableBuilder(
+      column: $table.size, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$DownloadRecordEntityTableOrderingComposer
+    extends Composer<_$AppDatabase, $DownloadRecordEntityTable> {
+  $$DownloadRecordEntityTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get musicId => $composableBuilder(
+      column: $table.musicId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get duration => $composableBuilder(
+      column: $table.duration, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cover => $composableBuilder(
+      column: $table.cover, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get author => $composableBuilder(
+      column: $table.author, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+      column: $table.origin, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get path => $composableBuilder(
+      column: $table.path, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get size => $composableBuilder(
+      column: $table.size, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$DownloadRecordEntityTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DownloadRecordEntityTable> {
+  $$DownloadRecordEntityTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get musicId =>
+      $composableBuilder(column: $table.musicId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get duration =>
+      $composableBuilder(column: $table.duration, builder: (column) => column);
+
+  GeneratedColumn<String> get cover =>
+      $composableBuilder(column: $table.cover, builder: (column) => column);
+
+  GeneratedColumn<String> get author =>
+      $composableBuilder(column: $table.author, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$DownloadRecordEntityTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $DownloadRecordEntityTable,
+    DownloadRecordEntityData,
+    $$DownloadRecordEntityTableFilterComposer,
+    $$DownloadRecordEntityTableOrderingComposer,
+    $$DownloadRecordEntityTableAnnotationComposer,
+    $$DownloadRecordEntityTableCreateCompanionBuilder,
+    $$DownloadRecordEntityTableUpdateCompanionBuilder,
+    (
+      DownloadRecordEntityData,
+      BaseReferences<_$AppDatabase, $DownloadRecordEntityTable,
+          DownloadRecordEntityData>
+    ),
+    DownloadRecordEntityData,
+    PrefetchHooks Function()> {
+  $$DownloadRecordEntityTableTableManager(
+      _$AppDatabase db, $DownloadRecordEntityTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DownloadRecordEntityTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DownloadRecordEntityTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DownloadRecordEntityTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> musicId = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> duration = const Value.absent(),
+            Value<String?> cover = const Value.absent(),
+            Value<String?> author = const Value.absent(),
+            Value<String> origin = const Value.absent(),
+            Value<String> path = const Value.absent(),
+            Value<int> size = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+          }) =>
+              DownloadRecordEntityCompanion(
+            id: id,
+            musicId: musicId,
+            name: name,
+            duration: duration,
+            cover: cover,
+            author: author,
+            origin: origin,
+            path: path,
+            size: size,
+            createdAt: createdAt,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String musicId,
+            required String name,
+            required int duration,
+            Value<String?> cover = const Value.absent(),
+            Value<String?> author = const Value.absent(),
+            required String origin,
+            required String path,
+            required int size,
+            Value<DateTime> createdAt = const Value.absent(),
+          }) =>
+              DownloadRecordEntityCompanion.insert(
+            id: id,
+            musicId: musicId,
+            name: name,
+            duration: duration,
+            cover: cover,
+            author: author,
+            origin: origin,
+            path: path,
+            size: size,
+            createdAt: createdAt,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$DownloadRecordEntityTableProcessedTableManager
+    = ProcessedTableManager<
+        _$AppDatabase,
+        $DownloadRecordEntityTable,
+        DownloadRecordEntityData,
+        $$DownloadRecordEntityTableFilterComposer,
+        $$DownloadRecordEntityTableOrderingComposer,
+        $$DownloadRecordEntityTableAnnotationComposer,
+        $$DownloadRecordEntityTableCreateCompanionBuilder,
+        $$DownloadRecordEntityTableUpdateCompanionBuilder,
+        (
+          DownloadRecordEntityData,
+          BaseReferences<_$AppDatabase, $DownloadRecordEntityTable,
+              DownloadRecordEntityData>
+        ),
+        DownloadRecordEntityData,
+        PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3308,4 +4052,6 @@ class $AppDatabaseManager {
       $$PlayerListEntityTableTableManager(_db, _db.playerListEntity);
   $$SearchHistoryEntityTableTableManager get searchHistoryEntity =>
       $$SearchHistoryEntityTableTableManager(_db, _db.searchHistoryEntity);
+  $$DownloadRecordEntityTableTableManager get downloadRecordEntity =>
+      $$DownloadRecordEntityTableTableManager(_db, _db.downloadRecordEntity);
 }

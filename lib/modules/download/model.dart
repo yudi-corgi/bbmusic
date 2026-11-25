@@ -9,6 +9,7 @@ import 'package:bbmusic/origin_sdk/origin_types.dart';
 import 'package:bbmusic/origin_sdk/service.dart';
 import 'package:bbmusic/utils/http.dart';
 import 'package:bbmusic/utils/logs.dart';
+import 'package:bbmusic/database/database.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 
 final _dio = createDio();
 
@@ -28,6 +30,9 @@ class DownloadModel extends ChangeNotifier {
   int parallelCount = 3;
   // 每秒刷新一次下载速度和界面，只在有任务正在下载时运行
   Timer? _ticker;
+  // 已下载的记录，最新的在前
+  final List<DownloadRecordEntityData> records = [];
+  final _db = AppDatabase.instance;
 
   // 启动时恢复上次没下完的任务：全部是已暂停，已下载的大小取临时文件的长度。
   // App 被关闭、被系统杀掉、崩溃时都没有可靠的回调，所以不在退出时处理，而是在启动时恢复
@@ -49,6 +54,54 @@ class DownloadModel extends ChangeNotifier {
     } catch (e) {
       logs.e('恢复下载任务失败', error: e);
     }
+
+    // 读取下载记录：按 id 倒序，最新下载的在前
+    try {
+      records.addAll(await (_db.select(_db.downloadRecordEntity)
+            ..orderBy([(t) => OrderingTerm.desc(t.id)]))
+          .get());
+      notifyListeners();
+    } catch (e) {
+      logs.e('读取下载记录失败', error: e);
+    }
+  }
+
+  // 一首歌的下载记录，没有下载过时为 null。一首歌只有一条记录
+  DownloadRecordEntityData? _recordOf(MusicItem music) {
+    return records.where((r) => r.musicId == music.id).firstOrNull;
+  }
+
+  // 下载完成：写入下载记录，放到「已下载」列表最前面。
+  // 这首歌已有记录（原来的文件不在了才会重新下载）：删掉旧记录再插入新的，保证一首歌只有一条，
+  // 新记录的 id 更大，重启后按 id 倒序排列时也在最前面。
+  // 写记录失败只记日志：文件已经下载好了，不能因此把任务标成失败
+  Future<void> _addRecord(DownloadTask task) async {
+    final music = task.music;
+    try {
+      final size = await File(task.savePath!).length();
+      // 事务：删除和插入要么都成功，要么都不生效，不会出现旧记录删了、新记录没插进去
+      final record = await _db.transaction(() async {
+        await (_db.delete(_db.downloadRecordEntity)
+              ..where((t) => t.musicId.equals(music.id)))
+            .go();
+        return _db.into(_db.downloadRecordEntity).insertReturning(
+              DownloadRecordEntityCompanion.insert(
+                musicId: music.id,
+                name: music.name,
+                duration: music.duration,
+                cover: Value(music.cover),
+                author: Value(music.author),
+                origin: music.origin.value,
+                path: task.savePath!,
+                size: size,
+              ),
+            );
+      });
+      records.removeWhere((r) => r.musicId == music.id);
+      records.insert(0, record);
+    } catch (e) {
+      logs.e('写入下载记录失败：${music.name}', error: e);
+    }
   }
 
   // 保存任务列表。只在任务有增减、状态变化时保存，进度变化不保存
@@ -66,6 +119,13 @@ class DownloadModel extends ChangeNotifier {
       // 已经在下载列表里：不重复添加
       if (tasks.any((t) => t.music.id == music.id)) {
         BotToast.showText(text: '「${music.name}」已在下载列表中');
+        continue;
+      }
+      // 已经下载过、文件也还在：不重复下载。
+      // 文件不在了（被删除、挪走）可以重新下载，下完替换原来的记录
+      final record = _recordOf(music);
+      if (record != null && await File(record.path).exists()) {
+        BotToast.showText(text: '「${music.name}」已下载过');
         continue;
       }
       String? savePath;
@@ -162,6 +222,7 @@ class DownloadModel extends ChangeNotifier {
         await _downloadToPart(task, part);
         await _moveTo(part, task.savePath!);
       }
+      await _addRecord(task);
       tasks.remove(task);
       BotToast.showText(text: '下载完成：${task.savePath}');
     } catch (e) {

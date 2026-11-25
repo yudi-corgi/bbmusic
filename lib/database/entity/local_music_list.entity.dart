@@ -1,4 +1,3 @@
-import 'package:bbmusic/database/uuid.dart';
 import 'package:drift/drift.dart';
 
 // 本地歌单音乐列表
