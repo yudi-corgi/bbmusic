@@ -1,8 +1,17 @@
+import 'dart:io';
+
+import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/modules/download/config_view.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/download/types.dart';
+import 'package:bbmusic/modules/player/model.dart';
 import 'package:bbmusic/modules/setting/setting.dart';
+import 'package:bbmusic/origin_sdk/origin_types.dart';
+import 'package:bbmusic/utils/clear_html_tags.dart';
+import 'package:bbmusic/utils/utils.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as path;
 import 'package:provider/provider.dart';
 
 class DownloadListView extends StatefulWidget {
@@ -205,9 +214,164 @@ class _DownloadedList extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
           ),
+          onTap: () => _showDetail(context, record),
         );
       },
     );
+  }
+}
+
+// 下载记录的详情：封面、歌名、歌手，时长、大小、下载时间、保存位置；
+// 可以播放，桌面端还可以打开所在文件夹
+void _showDetail(BuildContext context, DownloadRecordEntityData record) {
+  final desktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+  showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (context) {
+      final colorScheme = Theme.of(context).colorScheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            // 高度跟着内容走，不撑满弹窗的最大高度
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 封面、歌名、歌手
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: CachedNetworkImage(
+                      imageUrl: thumbUrl(record.cover ?? ''),
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      errorWidget: (context, url, error) => Container(
+                        width: 64,
+                        height: 64,
+                        color: colorScheme.surfaceContainerHighest,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          record.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (record.author?.isNotEmpty ?? false)
+                          Text(
+                            record.author!,
+                            style: TextStyle(color: colorScheme.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _InfoRow('时长', seconds2duration(record.duration)),
+              _InfoRow('大小', formatSize(record.size)),
+              _InfoRow('下载时间', _formatTime(record.createdAt)),
+              _InfoRow('保存位置', record.path),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('播放'),
+                      onPressed: () {
+                        // 先取到播放器再关闭弹窗：弹窗关闭后它的 context 就不能再用了
+                        final player = context.read<PlayerModel>();
+                        Navigator.of(context).pop();
+                        player.play(music: _record2music(record));
+                      },
+                    ),
+                  ),
+                  if (desktop) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.folder_open),
+                        label: const Text('打开所在文件夹'),
+                        onPressed: () => _openFolder(record.path),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+// 详情里的一行：左边是标签，右边是内容。内容可以选中复制，比如保存位置
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _InfoRow(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 72,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(child: SelectableText(value)),
+        ],
+      ),
+    );
+  }
+}
+
+// 下载记录还原成歌曲：播放时用，按 B 站的 ID 正常在线播放
+MusicItem _record2music(DownloadRecordEntityData record) {
+  return MusicItem(
+    id: record.musicId,
+    name: record.name,
+    cover: record.cover ?? '',
+    author: record.author ?? '',
+    duration: record.duration,
+    origin: OriginType.getByValue(record.origin),
+  );
+}
+
+// 打开文件所在的文件夹，并选中这个文件
+Future<void> _openFolder(String filePath) async {
+  if (Platform.isWindows) {
+    // explorer 的 /select 参数：打开文件所在的文件夹，并选中这个文件
+    await Process.run('explorer.exe', ['/select,', filePath]);
+  } else if (Platform.isMacOS) {
+    // -R：在访达中显示（Reveal）
+    await Process.run('open', ['-R', filePath]);
+  } else {
+    // Linux 的文件管理器各不相同，没有统一的「选中文件」参数，只打开文件夹
+    await Process.run('xdg-open', [path.dirname(filePath)]);
   }
 }
 
