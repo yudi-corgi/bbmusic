@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:bbmusic/database/database.dart';
 import 'package:bbmusic/modules/download/config_view.dart';
+import 'package:bbmusic/modules/download/manage.dart';
 import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/download/types.dart';
 import 'package:bbmusic/modules/player/model.dart';
@@ -193,30 +194,59 @@ class _DownloadedList extends StatelessWidget {
       return const Center(child: Text('还没有下载过歌曲'));
     }
     final colorScheme = Theme.of(context).colorScheme;
-    return ListView.builder(
-      itemCount: records.length,
-      itemBuilder: (context, index) {
-        final record = records[index];
-        return ListTile(
-          title: Text(
-            record.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+
+    return Column(
+      children: [
+        // 顶部：共几首、批量管理
+        Padding(
+          padding: const EdgeInsets.only(left: 16, right: 8),
+          child: Row(
+            children: [
+              Text(
+                '共 ${records.length} 首',
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                icon: const Icon(Icons.checklist),
+                label: const Text('批量管理'),
+                onPressed: () {
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (context) => const DownloadedManagePage(),
+                  ));
+                },
+              ),
+            ],
           ),
-          // 歌手 · 大小 · 下载时间；没有歌手时不显示
-          subtitle: Text(
-            [
-              if (record.author?.isNotEmpty ?? false) record.author!,
-              formatSize(record.size),
-              _formatTime(record.createdAt),
-            ].join(' · '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+        ),
+        Expanded(
+          child: ListView.builder(
+            itemCount: records.length,
+            itemBuilder: (context, index) {
+              final record = records[index];
+              return ListTile(
+                title: Text(
+                  record.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                // 歌手 · 大小 · 下载时间；没有歌手时不显示
+                subtitle: Text(
+                  [
+                    if (record.author?.isNotEmpty ?? false) record.author!,
+                    formatSize(record.size),
+                    _formatTime(record.createdAt),
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+                ),
+                onTap: () => _showDetail(context, record),
+              );
+            },
           ),
-          onTap: () => _showDetail(context, record),
-        );
-      },
+        ),
+      ],
     );
   }
 }
@@ -309,6 +339,19 @@ void _showDetail(BuildContext context, DownloadRecordEntityData record) {
                       ),
                     ),
                   ],
+                  const SizedBox(width: 12),
+                  IconButton.outlined(
+                    tooltip: '删除',
+                    icon: Icon(Icons.delete_outline, color: colorScheme.error),
+                    onPressed: () async {
+                      final deleted =
+                          await deleteDownloadRecords(context, [record]);
+                      // 删除成功：这条记录没了，关闭详情
+                      if (deleted && context.mounted) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
                 ],
               ),
             ],

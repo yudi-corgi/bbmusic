@@ -104,6 +104,37 @@ class DownloadModel extends ChangeNotifier {
     }
   }
 
+  // 删除下载记录；deleteFile 为 true 时同时删除文件。
+  // 文件删不掉（被其他程序占用、没有权限）的，保留它的记录，不然用户就找不到这个文件了。
+  // 返回删除失败的数量
+  Future<int> deleteRecords(
+    List<DownloadRecordEntityData> list, {
+    required bool deleteFile,
+  }) async {
+    final ids = <int>[];
+    for (final record in list) {
+      if (deleteFile) {
+        try {
+          final file = File(record.path);
+          // 文件已经不在了（被外部删除、挪走）也算删除成功
+          if (await file.exists()) await file.delete();
+        } catch (e) {
+          logs.e('删除文件失败：${record.path}', error: e);
+          continue;
+        }
+      }
+      ids.add(record.id);
+    }
+    if (ids.isNotEmpty) {
+      await (_db.delete(_db.downloadRecordEntity)
+            ..where((t) => t.id.isIn(ids)))
+          .go();
+      records.removeWhere((r) => ids.contains(r.id));
+      notifyListeners();
+    }
+    return list.length - ids.length;
+  }
+
   // 保存任务列表。只在任务有增减、状态变化时保存，进度变化不保存
   Future<void> _save() async {
     final localStorage = await SharedPreferences.getInstance();
