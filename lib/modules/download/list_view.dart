@@ -189,7 +189,8 @@ class _DownloadedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final records = context.watch<DownloadModel>().records;
+    final model = context.watch<DownloadModel>();
+    final records = model.records;
     if (records.isEmpty) {
       return const Center(child: Text('还没有下载过歌曲'));
     }
@@ -230,18 +231,33 @@ class _DownloadedList extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                // 歌手 · 大小 · 下载时间；没有歌手时不显示
-                subtitle: Text(
-                  [
-                    if (record.author?.isNotEmpty ?? false) record.author!,
-                    formatSize(record.size),
-                    _formatTime(record.createdAt),
-                  ].join(' · '),
+                // 歌手 · 大小 · 下载时间；没有歌手时不显示。
+                subtitle: Text.rich(
+                  TextSpan(
+                    children: [
+                      if (model.missingFiles.contains(record.id))
+                        TextSpan(
+                          text: '文件已删除 · ',
+                          style: TextStyle(color: colorScheme.error),
+                        ),
+                      TextSpan(
+                        text: [
+                          if (record.author?.isNotEmpty ?? false) record.author!,
+                          formatSize(record.size),
+                          _formatTime(record.createdAt),
+                        ].join(' · '),
+                      ),
+                    ]
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
                 ),
-                onTap: () => _showDetail(context, record),
+                onTap: () {
+                  // 点开时检查文件还在不在，不用等结果，先打开详情
+                  model.checkFile(record);
+                  _showDetail(context, record);
+                },
               );
             },
           ),
@@ -260,6 +276,8 @@ void _showDetail(BuildContext context, DownloadRecordEntityData record) {
     showDragHandle: true,
     builder: (context) {
       final colorScheme = Theme.of(context).colorScheme;
+      // watch：检查结果出来后，弹窗跟着刷新
+      final missing = context.watch<DownloadModel>().missingFiles.contains(record.id);
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -314,6 +332,14 @@ void _showDetail(BuildContext context, DownloadRecordEntityData record) {
               _InfoRow('大小', formatSize(record.size)),
               _InfoRow('下载时间', _formatTime(record.createdAt)),
               _InfoRow('保存位置', record.path),
+              if (missing)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '文件不存在',
+                    style: TextStyle(color: colorScheme.error),
+                  ),
+                ),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -335,7 +361,7 @@ void _showDetail(BuildContext context, DownloadRecordEntityData record) {
                       child: OutlinedButton.icon(
                         icon: const Icon(Icons.folder_open),
                         label: const Text('打开所在文件夹'),
-                        onPressed: () => _openFolder(record.path),
+                        onPressed: missing ? null : () => _openFolder(record.path),
                       ),
                     ),
                   ],

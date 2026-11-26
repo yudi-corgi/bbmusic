@@ -32,6 +32,9 @@ class DownloadModel extends ChangeNotifier {
   Timer? _ticker;
   // 已下载的记录，最新的在前
   final List<DownloadRecordEntityData> records = [];
+  // 文件已经不在了（被外部删除、挪走）的记录 id。
+  // 只存在内存里：点开详情时才检查
+  final Set<int> missingFiles = {};
   final _db = AppDatabase.instance;
 
   // 启动时恢复上次没下完的任务：全部是已暂停，已下载的大小取临时文件的长度。
@@ -130,9 +133,21 @@ class DownloadModel extends ChangeNotifier {
             ..where((t) => t.id.isIn(ids)))
           .go();
       records.removeWhere((r) => ids.contains(r.id));
+      missingFiles.removeAll(ids);
       notifyListeners();
     }
     return list.length - ids.length;
+  }
+
+  // 检查记录的文件是否还在，结果记到 missingFiles。
+  // 结果有变化才刷新：文件不见了，或者用户又把文件放回去了
+  Future<void> checkFile(DownloadRecordEntityData record) async {
+    final exists = await File(record.path).exists();
+    // Set 的 add / remove 返回是否真的改动了集合
+    final changed = exists
+        ? missingFiles.remove(record.id)
+        : missingFiles.add(record.id);
+    if (changed) notifyListeners();
   }
 
   // 保存任务列表。只在任务有增减、状态变化时保存，进度变化不保存
