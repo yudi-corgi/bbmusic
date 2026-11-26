@@ -42,6 +42,12 @@ class CacheKey {
   /// 未完成的下载任务
   static String downloadTasks = 'download_tasks';
 
+  /// 同时下载数
+  static String downloadParallelCount = 'download_parallel_count';
+
+  /// 桌面端的默认保存目录（没有时每次询问）
+  static String downloadSaveDir = 'download_save_dir';
+
   /// 是否已同步数据库
   static String isSyncDB = 'is_sync_db';
 }

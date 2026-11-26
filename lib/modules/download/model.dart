@@ -28,6 +28,8 @@ class DownloadModel extends ChangeNotifier {
   final List<DownloadTask> tasks = [];
   // 同时下载的数量
   int parallelCount = 3;
+  // 桌面端的默认保存目录；为 null 时每次下载都询问保存位置
+  String? saveDir;
   // 每秒刷新一次下载速度和界面，只在有任务正在下载时运行
   Timer? _ticker;
   // 已下载的记录，最新的在前
@@ -42,7 +44,11 @@ class DownloadModel extends ChangeNotifier {
   Future<void> init() async {
     try {
       final localStorage = await SharedPreferences.getInstance();
+      // 下载设置：放在恢复任务前面，恢复任务出错也不影响读设置
+      parallelCount = localStorage.getInt(CacheKey.downloadParallelCount) ?? 3;
+      saveDir = localStorage.getString(CacheKey.downloadSaveDir);
       final s = localStorage.getString(CacheKey.downloadTasks);
+
       if (s != null && s.isNotEmpty) {
         for (final json in jsonDecode(s) as List) {
           final task = DownloadTask.fromJson(json);
@@ -175,7 +181,12 @@ class DownloadModel extends ChangeNotifier {
         continue;
       }
       String? savePath;
-      if (!Platform.isAndroid) {
+      if (!Platform.isAndroid && saveDir != null && await Directory(saveDir!).exists()) {
+        // 桌面端设置了默认目录：不询问，直接保存到这里，同名时加序号。
+        // 目录不在了（被删除、移动硬盘拔掉了）就跟没设置一样，弹窗询问
+        final taken = tasks.map((t) => t.savePath).whereType<String>().toSet();
+        savePath = _uniquePath(saveDir!, _fileName(music), taken);
+      } else if (!Platform.isAndroid) {
         // 桌面端：加入列表前先让用户选好保存位置，取消就不下载
         savePath = await FilePicker.platform.saveFile(
           dialogTitle: '保存音乐',
@@ -185,10 +196,32 @@ class DownloadModel extends ChangeNotifier {
         );
         if (savePath == null) continue;
       }
+
       tasks.add(DownloadTask(music, savePath: savePath));
       BotToast.showText(text: '「${music.name}」已加入下载列表');
     }
     _schedule();
+  }
+
+  // 修改同时下载数。调大了：马上开始排队中的任务；
+  // 调小了：正在下载的不中断，等它们下完，正在下载的数量降下来后才开始下一首
+  Future<void> setParallelCount(int count) async {
+    parallelCount = count;
+    _schedule();
+    final localStorage = await SharedPreferences.getInstance();
+    await localStorage.setInt(CacheKey.downloadParallelCount, count);
+  }
+
+  // 修改桌面端的默认保存目录；null 表示每次询问
+  Future<void> setSaveDir(String? dir) async {
+    saveDir = dir;
+    notifyListeners();
+    final localStorage = await SharedPreferences.getInstance();
+    if (dir == null) {
+      await localStorage.remove(CacheKey.downloadSaveDir);
+    } else {
+      await localStorage.setString(CacheKey.downloadSaveDir, dir);
+    }
   }
 
   // 取消：移出列表，删掉已下载的部分
