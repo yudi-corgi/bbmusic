@@ -210,9 +210,11 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
             tooltip: '更多操作',
             onPressed: () {
               final player = Provider.of<PlayerModel>(context, listen: false);
+              final colorScheme = Theme.of(context).colorScheme;
               openBottomSheet(context, [
                 SheetItem(
                   title: const Text('播放全部'),
+                  icon: Icon(Icons.play_arrow, color: colorScheme.primary),
                   onPressed: () {
                     player.clearPlayerList();
                     player.addPlayerList(musicOrder.musicList);
@@ -221,12 +223,14 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
                 ),
                 SheetItem(
                   title: const Text('追加到播放列表'),
+                  icon: Icon(Icons.playlist_add, color: colorScheme.primary),
                   onPressed: () {
                     player.addPlayerList(musicOrder.musicList);
                   },
                 ),
                 SheetItem(
                   title: const Text('加入歌单'),
+                  icon: const Icon(Icons.favorite_border, color: Colors.deepOrange),
                   // hidden: widget.umoService != null,
                   onPressed: () {
                     collectToMusicOrder(
@@ -236,15 +240,16 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
                     );
                   },
                 ),
-                // SheetItem(
-                //   title: const Text('下载全部'),
-                //   onPressed: () {
-                //     Provider.of<DownloadModel>(context, listen: false)
-                //         .download(musicOrder.musicList);
-                //   },
-                // )
+                SheetItem(
+                  title: const Text('下载全部'),
+                  icon: Icon(Icons.download, color: colorScheme.primary),
+                  onPressed: () {
+                    Provider.of<DownloadModel>(context, listen: false).download(musicOrder.musicList);
+                  },
+                ),
                 SheetItem(
                   title: const Text('批量管理'),
+                  icon: Icon(Icons.checklist, color: colorScheme.primary),
                   onPressed: _openManage,
                 ),
               ]);

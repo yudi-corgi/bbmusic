@@ -165,27 +165,57 @@ class DownloadModel extends ChangeNotifier {
     );
   }
 
-  // 添加到下载列表
+  // 添加到下载列表（支持单条或批量）
   Future<void> download(List<MusicItem> musics) async {
+    final batch = musics.length > 1;
+
+    // 第一步：筛掉不用下载的
+    final todo = <MusicItem>[];
     for (final music in musics) {
-      // 已经在下载列表里：不重复添加
-      if (tasks.any((t) => t.music.id == music.id)) {
-        BotToast.showText(text: '「${music.name}」已在下载列表中');
+      // 已经在下载列表里（或者这次传进来的歌里有重复的）：不重复添加
+      if (tasks.any((t) => t.music.id == music.id) ||
+          todo.any((m) => m.id == music.id)) {
+        if (!batch) BotToast.showText(text: '「${music.name}」已在下载列表中');
         continue;
       }
       // 已经下载过、文件也还在：不重复下载。
       // 文件不在了（被删除、挪走）可以重新下载，下完替换原来的记录
       final record = _recordOf(music);
       if (record != null && await File(record.path).exists()) {
-        BotToast.showText(text: '「${music.name}」已下载过');
+        if (!batch) BotToast.showText(text: '「${music.name}」已下载过');
         continue;
       }
+      todo.add(music);
+    }
+    final skipped = musics.length - todo.length;
+    if (todo.isEmpty) {
+      if (batch) BotToast.showText(text: '所选 $skipped 首歌曲都已下载过或已在下载列表中');
+      return;
+    }
+
+    // 第二步：桌面端确定保存目录。设置了默认目录（且目录还在）就用它；
+    // 没有的话，批量下载让用户选一次文件夹，单首下载还是在下面弹「另存为」。
+    // 目录不在了（被删除、移动硬盘拔掉了）就跟没设置一样
+    String? dir;
+    if (!Platform.isAndroid) {
+      if (saveDir != null && await Directory(saveDir!).exists()) {
+        dir = saveDir;
+      } else if (batch) {
+        dir = await FilePicker.platform.getDirectoryPath(
+          dialogTitle: '选择保存位置',
+        );
+        // 取消选择：一首都不下载
+        if (dir == null) return;
+      }
+    }
+
+    // 第三步：加入下载列表
+    for (final music in todo) {
       String? savePath;
-      if (!Platform.isAndroid && saveDir != null && await Directory(saveDir!).exists()) {
-        // 桌面端设置了默认目录：不询问，直接保存到这里，同名时加序号。
-        // 目录不在了（被删除、移动硬盘拔掉了）就跟没设置一样，弹窗询问
+      if (dir != null) {
+        // 有保存目录：不询问，直接保存到这里，同名时加序号
         final taken = tasks.map((t) => t.savePath).whereType<String>().toSet();
-        savePath = _uniquePath(saveDir!, _fileName(music), taken);
+        savePath = _uniquePath(dir, _fileName(music), taken);
       } else if (!Platform.isAndroid) {
         // 桌面端：加入列表前先让用户选好保存位置，取消就不下载
         savePath = await FilePicker.platform.saveFile(
@@ -198,7 +228,14 @@ class DownloadModel extends ChangeNotifier {
       }
 
       tasks.add(DownloadTask(music, savePath: savePath));
-      BotToast.showText(text: '「${music.name}」已加入下载列表');
+      if (!batch) BotToast.showText(text: '「${music.name}」已加入下载列表');
+    }
+    if (batch) {
+      BotToast.showText(
+        text: skipped > 0
+            ? '已加入 ${todo.length} 首，$skipped 首已下载过或已在下载列表中'
+            : '已加入 ${todo.length} 首',
+      );
     }
     _schedule();
   }

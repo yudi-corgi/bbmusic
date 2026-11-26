@@ -1,5 +1,6 @@
 import 'package:bbmusic/components/dialog/confirm_dialog.dart';
 import 'package:bbmusic/components/text_tags/tags.dart';
+import 'package:bbmusic/modules/download/model.dart';
 import 'package:bbmusic/modules/music_order/utils.dart';
 import 'package:bbmusic/modules/player/model.dart';
 import 'package:bbmusic/modules/user_music_order/common.dart';
@@ -66,6 +67,15 @@ class _MusicManagePageState extends State<MusicManagePage> {
     final musics = _selectedMusics;
     Provider.of<PlayerModel>(context, listen: false).addPlayerList(musics);
     BotToast.showText(text: '已添加到播放列表');
+    setState(() {
+      _selected.clear();
+    });
+  }
+
+  void _download() {
+    // 不等待：桌面端还要选文件夹，选完会有提示
+    Provider.of<DownloadModel>(context, listen: false)
+        .download(_selectedMusics);
     setState(() {
       _selected.clear();
     });
@@ -194,6 +204,11 @@ class _MusicManagePageState extends State<MusicManagePage> {
                 Icons.playlist_add,
                 '添加到播放列表',
                 hasSelected ? _addToPlayerList : null,
+              ),
+              _action(
+                Icons.download,
+                '下载',
+                hasSelected ? _download : null,
               ),
               if (_editable)
                 _action(
