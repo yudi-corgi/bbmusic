@@ -370,6 +370,24 @@ class BBPlayer {
     await db.playerListEntity.deleteAll();
   }
 
+  // 用 musics 替换整个播放列表（播放全部）。
+  // 不能拆成先调 clearPlayerList 再调 addPlayerList：两次数据库操作谁也没等谁，
+  // 插入可能先于删除执行，原来就在播放列表里的歌会违反唯一约束
+  Future<void> replacePlayerList(List<MusicItem> musics) async {
+    // Set.add 返回 false 表示已存在：跳过 musics 自身的重复
+    final ids = <String>{};
+    playerList
+      ..clear()
+      ..addAll(musics.where((m) => ids.add(m.id)));
+    // 随机模式：按新的播放列表重新生成随机列表
+    if (_isRandom) {
+      _shuffle();
+      _updateLocalStorage();
+    }
+    // 删除和插入在同一个事务里，按顺序执行
+    await _savePlayerList();
+  }
+
   // 把内存里的播放列表整体写回数据库，顺序靠 rowid 体现：整表删除后按当前顺序重新插入
   Future<void> _savePlayerList() async {
     final list = List.of(playerList);

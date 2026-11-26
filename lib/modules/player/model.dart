@@ -111,6 +111,12 @@ class PlayerModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 替换整个播放列表（播放全部）
+  Future<void> replacePlayerList(List<MusicItem> musics) async {
+    await _playerHandler?.player.replacePlayerList(musics);
+    notifyListeners();
+  }
+
   // 清空播放列表
   void clearPlayerList() {
     _playerHandler?.player.clearPlayerList();

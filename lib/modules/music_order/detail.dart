@@ -215,9 +215,8 @@ class _MusicOrderDetailState extends State<MusicOrderDetail> {
                 SheetItem(
                   title: const Text('播放全部'),
                   icon: Icon(Icons.play_arrow, color: colorScheme.primary),
-                  onPressed: () {
-                    player.clearPlayerList();
-                    player.addPlayerList(musicOrder.musicList);
+                  onPressed: () async {
+                    await player.replacePlayerList(musicOrder.musicList);
                     player.play(music: musicOrder.musicList[0]);
                   },
                 ),
