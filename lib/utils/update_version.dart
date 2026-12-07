@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:bbmusic/utils/http.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:dio/dio.dart';
@@ -59,23 +61,25 @@ updateAppVersion() async {
   }
 }
 
+// 比较版本号：newVersion 比 old 新时返回 true。
+// 按「.」分段，逐段按数字比较；段数不同时，缺少的段当作 0（1.5 等于 1.5.0）；
+// 某一段不是数字（比如 1.6.0-beta 的最后一段）时也当作 0，不抛异常
 bool isUpdateVersion(String newVersion, String old) {
   if (newVersion.isEmpty || old.isEmpty) {
     return false;
   }
-  int newVersionInt, oldVersion;
-  var newList = newVersion.split('.');
-  var oldList = old.split('.');
-  if (newList.isEmpty || oldList.isEmpty) {
-    return false;
-  }
-  for (int i = 0; i < newList.length; i++) {
-    newVersionInt = int.parse(newList[i]);
-    oldVersion = int.parse(oldList[i]);
-    if (newVersionInt > oldVersion) {
-      return true;
-    } else if (newVersionInt < oldVersion) {
-      return false;
+  final newList = newVersion.split('.');
+  final oldList = old.split('.');
+  // 第 i 段的数字：超出段数或者不是数字时为 0
+  int segment(List<String> list, int i) =>
+      i < list.length ? int.tryParse(list[i]) ?? 0 : 0;
+  // 按段数多的那个循环，段数少的一方缺少的段当作 0
+  final length = max(newList.length, oldList.length);
+  for (var i = 0; i < length; i++) {
+    final newSegment = segment(newList, i);
+    final oldSegment = segment(oldList, i);
+    if (newSegment != oldSegment) {
+      return newSegment > oldSegment;
     }
   }
   return false;
