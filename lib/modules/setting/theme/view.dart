@@ -1,4 +1,5 @@
 import 'package:bbmusic/modules/setting/theme/model.dart';
+import 'package:bbmusic/utils/page_transitions.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -353,6 +354,31 @@ class _GradientTrackShape extends RoundedRectSliderTrackShape {
     );
   }
 
+}
+
+// 页面切换效果的选择框，返回用户选择的效果，直接关闭时返回 null
+Future<PageTransitionType?> showPageTransitionDialog(BuildContext context, PageTransitionType current) {
+  return showDialog<PageTransitionType>(
+    context: context,
+    builder: (context) {
+      return SimpleDialog(
+        title: const Text("页面切换效果"),
+        children: [
+          RadioGroup<PageTransitionType>(
+            groupValue: current,
+            // 选中就关闭，并带出值
+            onChanged: (type) => Navigator.of(context).pop(type),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: PageTransitionType.values.map((type) {
+                return RadioListTile(value: type, title: Text(type.label));
+              }).toList(),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 // 外观模式的名称显示函数

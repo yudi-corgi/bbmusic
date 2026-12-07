@@ -25,6 +25,7 @@ class SettingView extends StatelessWidget {
     // select() 同样会登记依赖,一般在复杂页面组件时才用这种做法
     // 避免 watch 直接监听整个 model,因为无关字段更新而重建整个组件
     var themeMode = context.select<ThemeModel, ThemeMode>((model) => model.themeMode);
+    final pageTransition = context.select((ThemeModel model) => model.pageTransition);
 
     return Scaffold(
       appBar: AppBar(
@@ -95,6 +96,20 @@ class SettingView extends StatelessWidget {
                 themeModel.setThemeMode(mode);
               }
             }
+          ),
+          ListTile(
+            title: const Text("页面切换效果"),
+            subtitle: Text(pageTransition.label),
+            leading: const Icon(Icons.animation),
+            iconColor: colorScheme.primary,
+            onTap: () async {
+              final themeModel = context.read<ThemeModel>();
+              final type = await showPageTransitionDialog(context, themeModel.pageTransition);
+              // 不为空说明用户有选择
+              if (type != null) {
+                themeModel.setPageTransition(type);
+              }
+            },
           ),
           ListTile(
             title: const Text("设置主题"),

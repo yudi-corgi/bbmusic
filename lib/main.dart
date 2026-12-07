@@ -97,8 +97,8 @@ class App extends StatelessWidget {
         builder: (context, themeModel, _) {
           return MaterialApp(
             title: '哔哔音乐',
-            theme: _buildTheme(themeModel.seedColor, Brightness.light),
-            darkTheme: _buildTheme(themeModel.seedColor, Brightness.dark),
+            theme: _buildTheme(themeModel.seedColor, Brightness.light, themeModel.pageTransition),
+            darkTheme: _buildTheme(themeModel.seedColor, Brightness.dark, themeModel.pageTransition),
             themeMode: themeModel.themeMode,
             home: const HomeView(),
             navigatorObservers: [BotToastNavigatorObserver()],
@@ -133,22 +133,29 @@ class App extends StatelessWidget {
 }
 
 // 构建主题
-ThemeData _buildTheme(Color seedColor, Brightness brightness) {
+ThemeData _buildTheme(Color seedColor, Brightness brightness, PageTransitionType pageTransition) {
 
   final colorScheme = buildColorScheme(seedColor, brightness,);
-  
+
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
     primaryColor: colorScheme.primary,
-    pageTransitionsTheme: const PageTransitionsTheme(
+    pageTransitionsTheme: _buildPageTransitionsTheme(pageTransition),
+  );
+}
+
+// 页面切换效果：系统默认时各平台用各自的效果；选了某个效果时，所有平台都用它
+PageTransitionsTheme _buildPageTransitionsTheme(PageTransitionType type) {
+  final builder = type.builder;
+  if (builder == null) {
+    return const PageTransitionsTheme(
       builders: {
         // 页面简单,不需要截图来进行动画播放
         // 避免主题色切换因为截图效果导致返回首页后会闪烁一下旧主题
         // TargetPlatform.windows: ZoomPageTransitionsBuilder(allowSnapshotting: false),
         // 页面复杂时,可以通过切换为 IOS 的右侧平移滑入的效果,这种不需要截图,就不会有上述问题
-        // TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.windows: FlipPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
 
         // 下述平台之所以重复写,是因为 builders 不会只是替换修改的平台
         // 而是直接将传递的 builders 直接替换原有的映射表(page_transactions_theme.dart#_defaultBuilders)
@@ -157,8 +164,12 @@ ThemeData _buildTheme(Color seedColor, Brightness brightness) {
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         TargetPlatform.linux: ZoomPageTransitionsBuilder(allowSnapshotting: false),
-      } 
-    )
+      },
+    );
+  }
+  // 每个平台都对应同一个 builder
+  return PageTransitionsTheme(
+    builders: {for (final platform in TargetPlatform.values) platform: builder},
   );
 }
 

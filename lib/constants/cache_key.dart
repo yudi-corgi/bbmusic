@@ -6,6 +6,9 @@ class CacheKey {
   /// 深浅模式
   static String themeMode = 'theme_mode';
 
+  /// 页面切换效果
+  static String pageTransition = 'page_transition';
+
   /// 歌单广场
   static String openMusicOrderUrls = 'open_music_order_urls';
 
