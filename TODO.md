@@ -179,7 +179,9 @@
 
 ## 页面切换动画
 
-- [ ] 学习并尝试自定义 `PageTransitionsBuilder`
+- [x] 学习并尝试自定义 `PageTransitionsBuilder`：Windows 改为以竖直中线为轴的翻转动画，页面下垫一层同色背景（ed95673）
+- [ ] Android 是否也改为翻转动画（会失去预测性返回的跟手效果）
+- [ ] 播放条固定不动：目前是每个页面各自的 `floatingActionButton`，翻转时跟着页面一起转；要固定需移到 Navigator 外的全局浮层
 
 ## 代码质量
 
