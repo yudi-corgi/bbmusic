@@ -56,6 +56,7 @@
 - [x] 通知栏：定时关闭、播完再关闭、播放失败后仍显示「正在播放」，耳机按键的播放/暂停判断相反；重置后仍显示旧歌曲（bc59768）
 - [x] 边下边播：每次请求只返回已下载的部分，mpv 反复报 `Stream ends prematurely` 并重连；拖到未下载的位置时越界报错；并发请求重复写入数据；下载不完整也写入缓存；连接卡住时一直挂起（bb61651）
 - [x] 歌单「播放全部」偶尔报 `UNIQUE constraint failed: player_list.id`：清空和添加的数据库操作没有互相等待，改为在一个事务里替换播放列表；随机模式下重新打乱（7a531ea）
+- [x] 检查更新：`isUpdateVersion` 在版本号段数不同（如 1.5.1 与 1.5）时数组越界、含非数字段时解析异常，检查更新静默失败；补充单元测试（4abfed9）
 
 ### ✨ 新功能
 
@@ -184,15 +185,14 @@
 
 ## 代码质量
 
-- [ ] 单元测试：WBI 签名、`BiliId`、`clearHtmlTags`、`isUpdateVersion`
+- [ ] 单元测试：WBI 签名、`BiliId`、`clearHtmlTags`（`isUpdateVersion` 已补，4abfed9）
 - [ ] 清理 `flutter analyze` 的警告
 
 ## 发布准备
 
 - [ ] 版本号与更新日志（CHANGELOG）
 - [ ] 检查更新的地址改为自己的仓库（`update_version.dart` 目前指向 `bb-music/flutter-app`）
-- [ ] `isUpdateVersion` 在两个版本号段数不同时会数组越界
-- [ ] 身份信息：Windows `CompanyName` 为 `com.example`，Android 遗留的 `MainActivity.kt`
+- [ ] Android 遗留的 `MainActivity.kt`：所在目录 `com/example/flutter_app` 与包名 `com.bbmusic` 不一致，且 Manifest 注册的是 `AudioServiceActivity`，没有用到（Windows `CompanyName` 保持 `com.example` 不改）
 - [x] Android 构建：升级 Gradle / AGP / Kotlin，修复 debug 签名配置（原作者 v1.5.2 已完成：AGP 8.2.2、Kotlin 2.3.0、Gradle 8.5）
 - [ ] Android 通知：增加 `POST_NOTIFICATIONS` 权限并在运行时申请
 - [x] 导入去重（合并语义，不覆盖已有数据）：订阅地址和歌单内歌曲靠唯一索引跳过，存储位置按「类型 + 仓库 + 分支 + 文件路径」判断，本地歌单同名则合并歌曲；导入后刷新播放列表、存储位置与广场；文件格式不对时提示导入失败（1b6c9aa）
