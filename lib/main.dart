@@ -7,6 +7,7 @@ import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/setting/setting.dart';
 import 'package:bbmusic/modules/setting/theme/model.dart';
+import 'package:bbmusic/utils/page_transitions.dart';
 import 'package:bbmusic/utils/update_version.dart';
 import 'package:bbmusic/utils/window_manage.dart';
 import 'package:bot_toast/bot_toast.dart';
@@ -114,7 +115,15 @@ class App extends StatelessWidget {
                 color: colorScheme.onInverseSurface,
               );
               
-              return botToastBuilder(context, child);
+              // 垫在所有页面下面的底色，和页面背景同色：页面切换动画中，
+              // 页面转开后露出来的是它，而不是黑色的窗口底色，看起来就像背景不动、只有内容在转
+              return botToastBuilder(
+                context,
+                ColoredBox(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: child,
+                ),
+              );
             },
           );
         },
@@ -138,7 +147,8 @@ ThemeData _buildTheme(Color seedColor, Brightness brightness) {
         // 避免主题色切换因为截图效果导致返回首页后会闪烁一下旧主题
         // TargetPlatform.windows: ZoomPageTransitionsBuilder(allowSnapshotting: false),
         // 页面复杂时,可以通过切换为 IOS 的右侧平移滑入的效果,这种不需要截图,就不会有上述问题
-        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        // TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FlipPageTransitionsBuilder(),
 
         // 下述平台之所以重复写,是因为 builders 不会只是替换修改的平台
         // 而是直接将传递的 builders 直接替换原有的映射表(page_transactions_theme.dart#_defaultBuilders)
