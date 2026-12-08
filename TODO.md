@@ -195,6 +195,8 @@
 - [x] Android 构建：升级 Gradle / AGP / Kotlin，修复 debug 签名配置（原作者 v1.5.2 已完成：AGP 8.2.2、Kotlin 2.3.0、Gradle 8.5）
 - [x] 导入去重（合并语义，不覆盖已有数据）：订阅地址和歌单内歌曲靠唯一索引跳过，存储位置按「类型 + 仓库 + 分支 + 文件路径」判断，本地歌单同名则合并歌曲；导入后刷新播放列表、存储位置与广场；文件格式不对时提示导入失败（1b6c9aa）
 - [x] 设置页增加「清除所有数据」：重置播放器，清空六张表，清理图片与音频缓存，并刷新相关页面；广场会自动恢复默认订阅（91f9e62）
+- [x] Android 打包可用：Gradle 依赖走阿里云镜像；升级 shared_preferences、sqflite（旧版依赖已删除的 v1 embedding，无法编译）（54f5587）
+- [ ] 升级 AGP 8.2.2 / Gradle 8.5（Flutter 提示即将不再支持，要求 AGP ≥ 8.6.0、Gradle ≥ 8.7.0）
 - [ ] 推送到新仓库：`git push -u origin main`，然后在 GitHub 上把默认分支改为 `main`，按需删除 `master`
 
 ## 未来计划
