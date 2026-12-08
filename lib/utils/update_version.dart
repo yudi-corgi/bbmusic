@@ -12,7 +12,7 @@ updateAppVersion() async {
   final dio = createDio();
   try {
     final resp = await dio.get(
-      "https://api.github.com/repos/bb-music/flutter-app/releases/latest",
+      "https://api.github.com/repos/yudi-corgi/bbmusic/releases/latest",
       options: Options(headers: {
         'Accept': 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28'
@@ -43,7 +43,7 @@ updateAppVersion() async {
                   // 打开网址
                   launchUrl(
                     Uri.parse(
-                      "https://github.com/bb-music/flutter-app/releases/latest",
+                      "https://github.com/yudi-corgi/bbmusic/releases/latest",
                     ),
                   );
                 },
