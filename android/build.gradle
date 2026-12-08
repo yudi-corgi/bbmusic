@@ -1,5 +1,14 @@
 allprojects {
+    // 插件（如 file_picker）在自己的 buildscript 里声明了 google()，这里给它们也加上镜像
+    buildscript {
+        repositories {
+            maven { url 'https://maven.aliyun.com/repository/google' }
+            maven { url 'https://maven.aliyun.com/repository/central' }
+        }
+    }
     repositories {
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
         google()
         mavenCentral()
     }
