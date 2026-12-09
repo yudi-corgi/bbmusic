@@ -107,11 +107,21 @@ class _MusicManagePageState extends State<MusicManagePage> {
     return Expanded(
       child: TextButton(
         onPressed: onPressed,
+        // 去掉按钮默认的左右内边距，把宽度留给文字
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon),
-            Text(label, style: const TextStyle(fontSize: 12)),
+            // 只显示一行，不换行撑高底栏
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
           ],
         ),
       ),
@@ -202,7 +212,7 @@ class _MusicManagePageState extends State<MusicManagePage> {
               ),
               _action(
                 Icons.playlist_add,
-                '添加到播放列表',
+                '加入播放列表',
                 hasSelected ? _addToPlayerList : null,
               ),
               _action(
