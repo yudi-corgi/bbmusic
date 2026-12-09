@@ -79,6 +79,13 @@ android {
             versionNameSuffix "-debug"
             signingConfig signingConfigs.debug
         }
+
+        // profile 由 Flutter 插件以 debug 为模板创建，但创建时上面的后缀还没设置，所以要单独加，
+        // 否则包名是 com.bbmusic，会和正式版冲突
+        profile {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-profile"
+        }
     }
 }
 
