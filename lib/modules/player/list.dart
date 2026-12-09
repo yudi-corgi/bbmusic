@@ -145,6 +145,13 @@ void showItemSheet(BuildContext context, MusicItem data) {
       },
     ),
     SheetItem(
+      title: const Text('下一首播放'),
+      icon: Icon(Icons.queue_play_next_rounded, color: colorScheme.primary),
+      onPressed: () {
+        playerModel.addPlayerListToNextPlay([data]);
+      },
+    ),
+    SheetItem(
       title: const Text('添加到歌单'),
       icon: const Icon(Icons.favorite_border, color: Colors.deepOrange),
       onPressed: () {
