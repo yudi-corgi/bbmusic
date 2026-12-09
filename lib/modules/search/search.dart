@@ -239,14 +239,13 @@ class _SearchViewState extends State<SearchView> {
 
     final colorScheme = Theme.of(context).colorScheme;
 
-    return SingleChildScrollView(
-      // 底部留出播放条的高度，最后几行才能滚动到播放条上方
-      padding: const EdgeInsets.only(left: 10, right: 10, top: 10, bottom: 100),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 标题和清空按钮
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 标题和清空按钮：放在滚动区域外面，滚动时固定不动
+        Padding(
+          padding: const EdgeInsets.only(left: 10, right: 10, top: 10),
+          child: Row(
             children: [
               Expanded(
                 child: Padding(
@@ -268,43 +267,50 @@ class _SearchViewState extends State<SearchView> {
               ),
             ],
           ),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: _searchHistory.map((keyword) {
-              return InkWell(
-                borderRadius: const BorderRadius.all(Radius.circular(4)),
-                onTap: () {
-                  _keywordController.text = keyword;
-                  _searchHandler(true);
-                },
-                onLongPress: () {
-                  openBottomSheet(
-                    context,
-                    [
-                      SheetItem(
-                        title: const Text("删除"),
-                        onPressed: () {
-                          updateSearchHistory(keyword, isDelete: true);
-                        },
-                      ),
-                    ],
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.only(
-                    top: 6,
-                    bottom: 6,
-                    left: 12,
-                    right: 12,
+        ),
+        // 历史关键词：占满剩下的高度，只有这一块滚动
+        Expanded(
+          child: SingleChildScrollView(
+            // 底部留出播放条的高度，最后几行才能滚动到播放条上方
+            padding: const EdgeInsets.only(left: 10, right: 10, bottom: 100),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: _searchHistory.map((keyword) {
+                return InkWell(
+                  borderRadius: const BorderRadius.all(Radius.circular(4)),
+                  onTap: () {
+                    _keywordController.text = keyword;
+                    _searchHandler(true);
+                  },
+                  onLongPress: () {
+                    openBottomSheet(
+                      context,
+                      [
+                        SheetItem(
+                          title: const Text("删除"),
+                          onPressed: () {
+                            updateSearchHistory(keyword, isDelete: true);
+                          },
+                        ),
+                      ],
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.only(
+                      top: 6,
+                      bottom: 6,
+                      left: 12,
+                      right: 12,
+                    ),
+                    child: Text(keyword),
                   ),
-                  child: Text(keyword),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
   }
