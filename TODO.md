@@ -201,6 +201,8 @@
 - [x] 设置页增加「清除所有数据」：重置播放器，清空六张表，清理图片与音频缓存，并刷新相关页面；广场会自动恢复默认订阅（91f9e62）
 - [x] Android 打包可用：Gradle 依赖走阿里云镜像；升级 shared_preferences、sqflite（旧版依赖已删除的 v1 embedding，无法编译）（54f5587）
 - [x] profile 包名加 `.debug` 后缀，覆盖安装 debug 版，不与正式版冲突（8af46bd）
+- [x] 发布 workflow：Flutter 改为 3.38.5，补上传 Release 的写权限，`action-gh-release` 升级到 v2，macOS 改为只能手动触发（463ed15）
+- [ ] 正式签名：生成 release 密钥，仓库 Secrets 添加 `KEYSTORE_BASE64`、`KEY_PROPERTIES`，手动跑一次 Android workflow 试水
 - [ ] 升级 AGP 8.2.2 / Gradle 8.5（Flutter 提示即将不再支持，要求 AGP ≥ 8.6.0、Gradle ≥ 8.7.0）
 - [ ] 推送到新仓库：`git push -u origin main`，然后在 GitHub 上把默认分支改为 `main`，按需删除 `master`
 
