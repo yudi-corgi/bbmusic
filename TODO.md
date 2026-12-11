@@ -180,7 +180,7 @@
 
 - [x] 学习 just_audio 的使用：加载与播放、状态监听、播放进度、自定义音源、audio_service、桌面端 media_kit
 - [x] `AudioPlayer.play()` 的 Future 在 Android 上要等到暂停或播完才完成（Windows 的 media_kit 立即完成）；目前没有实际影响，已在 `_play` 加注释
-- [ ] Android 锁屏时，一首播完偶尔停住，解锁打开 App 后才继续播放下一首
+- [ ] Android 锁屏时，一首播完偶尔停住，解锁打开 App 后才继续播放下一首。疑似原因：加载失败时向系统报告了 idle，前台服务被结束，锁屏后 App 被挂起（a1d677d 已修复），继续观察是否还会出现
 
 ## 页面切换动画
 
