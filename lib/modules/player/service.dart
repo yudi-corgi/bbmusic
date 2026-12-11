@@ -58,14 +58,20 @@ class AudioPlayerHandler extends BaseAudioHandler {
       if (playing) MediaControl.pause else MediaControl.play,
       MediaControl.skipToNext,
     ];
-    final processingState = const {
+    var processingState = const {
       // idle：停止、重置、播放失败时。系统收到 idle 会移除通知
       ProcessingState.idle: AudioProcessingState.idle,
       ProcessingState.loading: AudioProcessingState.loading,
       ProcessingState.buffering: AudioProcessingState.buffering,
       ProcessingState.ready: AudioProcessingState.ready,
       ProcessingState.completed: AudioProcessingState.completed,
-    }[player.audio.processingState];
+    }[player.audio.processingState]!;
+    // 加载失败后、2 秒后自动切歌之前，播放器是 idle，但 playing 仍为 true（只有暂停、停止才会变成 false）。
+    // 系统收到 idle 会结束前台服务、释放唤醒锁，锁屏时 App 随即被挂起，切歌的定时器要等打开 App 才执行。
+    // 所以只有真正停下（playing 为 false）时才报告 idle，否则报告 loading
+    if (processingState == AudioProcessingState.idle && playing) {
+      processingState = AudioProcessingState.loading;
+    }
     playbackState.add(playbackState.value.copyWith(
       controls: controls,
       systemActions: const {
@@ -75,7 +81,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
       },
       androidCompactActionIndices:
           List.generate(controls.length, (i) => i).toList(),
-      processingState: processingState!,
+      processingState: processingState,
       playing: playing,
       updatePosition: player.audio.position,
       bufferedPosition: player.audio.bufferedPosition,
