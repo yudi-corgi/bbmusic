@@ -1,14 +1,19 @@
 name: 构建 MacOS 应用
 
 on:
-  push:
-    tags:
-      - 'v*'
+  # 还没在 Mac 上测试过，先只允许手动触发
+  # push:
+  #   tags:
+  #     - 'v*'
   workflow_dispatch:
     inputs:
       tag:
         description: 'Version tag'
         required: true
+
+# 上传 Release 需要写权限，仓库默认只给只读
+permissions:
+  contents: write
 
 jobs:
   main:
@@ -22,7 +27,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.27.1
+          flutter-version: 3.38.5
           cache: true
       - run: flutter build macos
 
@@ -54,7 +59,7 @@ jobs:
           fi
 
       - name: 推送到 release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
