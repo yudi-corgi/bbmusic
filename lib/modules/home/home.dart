@@ -14,7 +14,7 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("哔哔音乐 - 笑死版"),
+        title: const Text("哔哔音乐"),
         centerTitle: true,
       ),
       floatingActionButton: const PlayerView(),
