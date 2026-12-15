@@ -14,6 +14,11 @@ on:
 permissions:
   contents: write
 
+# pubspec.lock 里记录的依赖来源是国内镜像，这里要用同一个地址，
+# 否则 Flutter 认为锁文件不匹配，会把依赖全部重新解析成最新版本，和本地测试过的不一致
+env:
+  PUB_HOSTED_URL: https://pub.flutter-io.cn
+
 jobs:
   main:
     name: Release Windows App
