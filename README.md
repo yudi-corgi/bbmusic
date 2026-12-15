@@ -3,7 +3,7 @@
 使用 B 站作为歌曲源开发的音乐播放器
 
 ## 下载地址
-https://github.com/bb-music/flutter-app/releases/latest  
+https://github.com/yudi-corgi/bbmusic/releases/latest  
 
 ## 实现思路
 
