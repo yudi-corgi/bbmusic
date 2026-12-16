@@ -22,7 +22,9 @@ env:
 jobs:
   main:
     name: Release Windows App
-    runs-on: windows-latest
+    # windows-latest 已换成 VS 2026，会把 permission_handler_windows 用到的已废弃协程头文件当作错误；
+    # 固定用 VS 2022 的镜像，与本地 Build Tools 2022 一致
+    runs-on: windows-2022
     steps:
       - name: 克隆仓库
         uses: actions/checkout@v4
