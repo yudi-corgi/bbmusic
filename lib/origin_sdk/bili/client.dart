@@ -42,18 +42,16 @@ class BiliClient implements OriginService {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
-          // 获取播放地址的接口不带 Cookie
-          if (!options.uri.path.startsWith("/x/player/wbi/playurl")) {
-            // 每一项不带分号，用「分号 + 空格」连接，末尾不能有多余的分号，否则可能被风控拦截
-            final cookie = [
-              "buvid4=${spiData?.b4}",
-              "buvid3=${spiData?.b3}",
-              "bili_ticket=$ticket",
-              "b_nut=$bNut",
-            ].join("; ");
-            logs.i('Cookie: ', error: {"Cookie": cookie});
-            options.headers["cookie"] = cookie;
-          }
+          // 所有接口都带 Cookie：获取播放地址的接口不带 buvid3 会被风控。
+          // 不带 bili_ticket：搜索接口带上它会被风控
+          // 每一项不带分号，用「分号 + 空格」连接，末尾不能有多余的分号，否则可能被风控拦截
+          final cookie = [
+            "buvid4=${spiData?.b4}",
+            "buvid3=${spiData?.b3}",
+            "b_nut=$bNut",
+          ].join("; ");
+          logs.i('Cookie: ', error: {"Cookie": cookie});
+          options.headers["cookie"] = cookie;
           logs.i('OnRequest:', error: {
             "path": options.uri.path,
             "url": options.uri.toString(),
