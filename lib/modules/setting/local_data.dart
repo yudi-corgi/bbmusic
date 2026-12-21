@@ -122,12 +122,13 @@ class LocalDataManage {
     final options = await showExportDialog(context);
     if (options == null) return;
 
-    // map 转 json
+    // 只保留用户选中的数据项；导入时文件里没有的项会跳过
     final data = await getDataForDB();
+    data.removeWhere((key, _) => !options.keys.contains(key));
     final String jsonStr;
 
     // 导出包含云端歌单配置，则加密文件
-    if (options.includeOrigin) {
+    if (options.keys.contains(CacheKey.cloudMusicOrderSetting)) {
       final plainText = jsonEncode(data);
       final cancel = BotToast.showLoading();
       try {
@@ -140,7 +141,6 @@ class LocalDataManage {
       }
     } else {
       // 不含云端歌单配置：文件里没有 Token，明文导出，可以直接分享
-      data.remove(CacheKey.cloudMusicOrderSetting);
       jsonStr = jsonEncode(data);
     }
 
