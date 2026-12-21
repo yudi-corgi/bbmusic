@@ -15,16 +15,16 @@ class AudioPlayerHandler extends BaseAudioHandler {
       _updateMediaItem();
       _broadcastState();
     });
+    // 切歌、准备播放的状态变化，也要同步给系统
+    player.playPending.addListener(_broadcastState);
     _updateMediaItem();
     // 调整倍速不会触发 playerStateStream，单独同步，系统才会按新的速度推算通知栏的进度
     player.audio.speedStream.listen((speed) {
       _broadcastState();
     });
-    player.audio.durationStream.listen((duration) {
-      if (mediaItem.value != null) {
-        mediaItem.add(mediaItem.value!.copyWith(duration: duration));
-      }
-    });
+    // 时长变化时按当前歌曲重新生成，不能沿用 mediaItem.value：切歌时时长可能先于播放状态变化，
+    // 那时 mediaItem.value 还是上一首，会把上一首重新推给系统，通知栏、锁屏闪回上一首
+    player.audio.durationStream.listen((_) => _updateMediaItem());
   }
   // 状态的同步交给构造函数里的监听，这里只负责转发
   @override
@@ -52,7 +52,8 @@ class AudioPlayerHandler extends BaseAudioHandler {
   }
 
   void _broadcastState() {
-    final playing = player.audio.playing;
+    // 切歌、准备播放期间，按「正在播放」报告（见 BBPlayer.playPending）
+    final playing = player.audio.playing || player.playPending.value;
     final controls = [
       MediaControl.skipToPrevious,
       if (playing) MediaControl.pause else MediaControl.play,
@@ -66,9 +67,9 @@ class AudioPlayerHandler extends BaseAudioHandler {
       ProcessingState.ready: AudioProcessingState.ready,
       ProcessingState.completed: AudioProcessingState.completed,
     }[player.audio.processingState]!;
-    // 加载失败后、2 秒后自动切歌之前，播放器是 idle，但 playing 仍为 true（只有暂停、停止才会变成 false）。
-    // 系统收到 idle 会结束前台服务、释放唤醒锁，锁屏时 App 随即被挂起，切歌的定时器要等打开 App 才执行。
-    // 所以只有真正停下（playing 为 false）时才报告 idle，否则报告 loading
+    // 加载失败后、2 秒后自动切歌之前，播放器是 idle。
+    // 系统收到 idle 或 playing 为 false 会结束前台服务、释放唤醒锁，App 在后台随即被挂起，切歌的定时器要等打开 App 才执行。
+    // 所以只有真正停下时才报告 idle，否则报告 loading
     if (processingState == AudioProcessingState.idle && playing) {
       processingState = AudioProcessingState.loading;
     }

@@ -42,6 +42,11 @@ class BBPlayer {
   int _failCount = 0;
   // 连续加载失败多少首后停住
   static const _maxFailCount = 3;
+  // 正在切歌、准备播放：从开始加载要播放的歌曲，到真正开始播放（包括加载失败后等待自动切歌）期间为 true。
+  // 后台服务这时按「正在播放」报告给系统。否则切歌前是暂停状态时，歌曲加载失败会先报告 idle，
+  // 系统随即停掉媒体服务：锁屏、通知栏闪回出错的歌曲；App 在后台被挂起，自动切歌要等打开 App 才执行。
+  // 开始播放、暂停、出错停住、重置时清除
+  final playPending = ValueNotifier<bool>(false);
   // 播放列表
   final List<MusicItem> playerList = [];
   // 随机列表：只在随机模式下有内容，和 playerList 是同一批歌曲，顺序打乱
@@ -67,6 +72,12 @@ class BBPlayer {
     // 监听播放状态
     audio.playerStateStream.listen((state) {
       
+      // 切到的歌曲已经开始播放
+      // 要求 ready：切歌前就在播放时，出错的歌曲 playing 也是 true，但处于 idle，不能在这时清除
+      if (playPending.value && state.playing && state.processingState == ProcessingState.ready) {
+        playPending.value = false;
+      }
+
       final ps = state.processingState;
       // loading：刚换歌，正在加载；buffering：播放中网络跟不上
       isLoading = ps == ProcessingState.loading || ps == ProcessingState.buffering;
@@ -135,13 +146,14 @@ class BBPlayer {
     }
     BotToast.showText(text: "歌曲 ${music?.name} 加载失败，2 秒后播放下一首");
     await Future.delayed(const Duration(seconds: 2));
-    // 等待期间用户已经切了别的歌，就不再自动切
-    if (current?.id != music?.id) return;
+    // 加载中或等待期间用户按了暂停（会清除 playPending），或者已经切了别的歌，就不再自动切
+    if (!playPending.value || current?.id != music?.id) return;
     await next();
   }
 
   // 停住并显示出错提示（底部播放条和播放卡片），用户重新播放或切歌时清除
   Future<void> _stopWithError(String toast) async {
+    playPending.value = false;
     error.value = "播放失败，点击播放重试";
     BotToast.showText(text: toast);
     await audio.pause();
@@ -209,6 +221,8 @@ class BBPlayer {
 
   // 暂停
   Future<void> pause() async {
+    // 切歌加载中、或加载失败后等待自动切歌时按了暂停：取消自动切歌
+    playPending.value = false;
     await audio.pause();
     _cachePosition();
     // notifyListeners();
@@ -429,6 +443,7 @@ class BBPlayer {
     await audio.clearAudioSources();
     current = null;
     error.value = null;
+    playPending.value = false;
     _loaded = false;
     _updateLocalStorage();
   }
@@ -441,6 +456,8 @@ class BBPlayer {
     final reload = music == null && audio.processingState == ProcessingState.idle;
     final toLoad = music ?? (reload ? current : null);
     if (toLoad != null) {
+      // 要播放的歌曲开始加载：从现在起直到开始播放，都按「正在播放」报告给系统
+      playPending.value = true;
       try {
         await _load(toLoad, position: reload ? audio.position : null);
       } on PlayerInterruptedException {
