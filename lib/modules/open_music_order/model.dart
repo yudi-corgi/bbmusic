@@ -1,6 +1,7 @@
 import 'package:bbmusic/modules/open_music_order/utils.dart';
 import 'package:bbmusic/utils/http.dart';
 import 'package:bot_toast/bot_toast.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
 
@@ -39,7 +40,11 @@ class OpenMusicOrderModel extends ChangeNotifier {
       }
     } catch (e) {
       print(e);
-      BotToast.showSimpleNotification(title: "订阅地址加载失败");
+      // 请求失败显示状态码或网络错误；请求成功但解析失败，说明返回的不是歌单数据
+      final reason = e is DioException
+          ? (e.response?.statusCode != null ? 'HTTP ${e.response!.statusCode}' : '网络错误')
+          : '返回的不是歌单数据';
+      BotToast.showSimpleNotification(title: "订阅地址加载失败（$reason）", subTitle: url);
     }
   }
 }
