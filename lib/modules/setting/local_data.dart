@@ -304,9 +304,17 @@ class LocalDataManage {
         localMusicOrder: listOf(CacheKey.localMusicOrderList).map((p) => MusicOrderItem.fromJson(p)).toList(),
       );
 
-      await player.reloadPlayerList();
-      await originModel.reload();
-      openModel.reload();
+      // 只刷新文件里有的项；搜索历史每次打开搜索页时从数据库读取，不需要刷新
+      if (data.containsKey(CacheKey.playerList)) {
+        await player.reloadPlayerList();
+      }
+      if (data.containsKey(CacheKey.cloudMusicOrderSetting) ||
+          data.containsKey(CacheKey.localMusicOrderList)) {
+        await originModel.reload();
+      }
+      if (data.containsKey(CacheKey.openMusicOrderUrls)) {
+        openModel.reload();
+      }
 
       BotToast.showText(text: "导入成功");
     } catch (e) {
