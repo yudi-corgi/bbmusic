@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bbmusic/modules/player/service.dart';
+import 'package:bot_toast/bot_toast.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:bbmusic/modules/player/const.dart';
@@ -97,12 +98,14 @@ class PlayerModel extends ChangeNotifier {
   void addPlayerList(List<MusicItem> musics) {
     _playerHandler?.player.addPlayerList(musics);
     notifyListeners();
+    BotToast.showText(text: musics.length == 1 ? '已添加到播放列表' : '已添加 ${musics.length} 首到播放列表');
   }
 
   // 添加到下一首播放
   void addPlayerListToNextPlay(List<MusicItem> musics) {
     _playerHandler?.player.addPlayerListToNextPlay(musics);
     notifyListeners();
+    BotToast.showText(text: musics.length == 1 ? '已设为下一首播放' : '已将 ${musics.length} 首设为接下来播放');
   }
 
   // 在播放列表中移除

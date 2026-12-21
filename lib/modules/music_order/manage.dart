@@ -66,7 +66,6 @@ class _MusicManagePageState extends State<MusicManagePage> {
   void _addToPlayerList() {
     final musics = _selectedMusics;
     Provider.of<PlayerModel>(context, listen: false).addPlayerList(musics);
-    BotToast.showText(text: '已添加到播放列表');
     setState(() {
       _selected.clear();
     });
