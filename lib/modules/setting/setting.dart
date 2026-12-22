@@ -3,9 +3,11 @@ import 'package:bbmusic/modules/setting/local_data.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/list_view.dart';
 import 'package:bbmusic/modules/setting/theme/model.dart';
 import 'package:bbmusic/modules/setting/theme/view.dart';
+import 'package:bbmusic/utils/update_version.dart';
 import 'package:bbmusic/utils/logs.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -144,6 +146,7 @@ class SettingView extends StatelessWidget {
               );
             },
           ),
+          const CheckUpdateTile(),
           const ClearCacheTile(),
           ListTile(
             title: const Text("清除所有数据"),
@@ -155,6 +158,35 @@ class SettingView extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// 检查更新：副标题显示当前版本；点击后不论结果都给出提示，失败时显示原因
+class CheckUpdateTile extends StatefulWidget {
+  const CheckUpdateTile({super.key});
+
+  @override
+  State<CheckUpdateTile> createState() => _CheckUpdateTileState();
+}
+
+class _CheckUpdateTileState extends State<CheckUpdateTile> {
+  // 只创建一次，避免每次重建都重新读取
+  late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: const Text("检查更新"),
+      subtitle: FutureBuilder(
+        future: _packageInfo,
+        builder: (context, snapshot) => Text(
+          snapshot.hasData ? '当前版本 ${snapshot.data!.version}' : '',
+        ),
+      ),
+      leading: const Icon(Icons.system_update),
+      iconColor: Theme.of(context).colorScheme.primary,
+      onTap: () => updateAppVersion(manual: true),
     );
   }
 }
