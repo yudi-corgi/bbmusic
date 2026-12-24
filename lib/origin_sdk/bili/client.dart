@@ -256,20 +256,12 @@ class BiliClient implements OriginService {
       'search_type': 'video',
       'keyword': params.keyword,
       'page': params.page.toString(),
-      'pagesize': '20',
+      'page_size': '20',
     });
     final apiPath = Uri.parse(url).replace(queryParameters: query).toString();
-    try {
-      final response = await dio.get(apiPath);
-      return BiliSearchResponse.fromJson(response.data);
-    } catch (e) {
-      return BiliSearchResponse(
-        current: 0,
-        total: 0,
-        pageSize: 0,
-        data: [],
-      );
-    }
+    // 失败时直接抛出，由搜索页处理；不能返回空结果，否则会被当成「没有更多了」
+    final response = await dio.get(apiPath);
+    return BiliSearchResponse.fromJson(response.data);
   }
 
   // 搜索条目详情

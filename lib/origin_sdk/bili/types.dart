@@ -61,7 +61,8 @@ class BiliSearchResponse extends SearchResponse {
        throw Exception('触发了风控，请稍后再试');
     }
     
-    var result = data['result'].toList();
+    // 没有结果时可能没有 result 字段
+    var result = data['result'] ?? [];
     List<BiliSearchItem> itemList = [];
     for (var j in result) {
       if (j['type'] != 'ketang') {

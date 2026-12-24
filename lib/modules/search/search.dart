@@ -33,6 +33,7 @@ class _SearchViewState extends State<SearchView> {
   int _current = 1;
   bool _loading = false;   // 是否在加载中
   bool _hasMore = true;    // 是否有下一页
+  bool _loadFailed = false;  // 加载下一页是否失败：失败后不再自动加载，等用户点击重试
   String? _openingId;      // 记录当前正在加载的搜索结果（歌曲）ID
   final List<SearchItem> _searchItemList = [];  // 搜索结果
   List<String> _searchHistory = [];
@@ -60,7 +61,11 @@ class _SearchViewState extends State<SearchView> {
     // 刷新 UI，并设置当前正在加载中
     setState(() {
       _loading = true;
+      _loadFailed = false;
     });
+
+    // 搜索失败也记录，方便从搜索历史里重新搜索
+    if (clean) updateSearchHistory(keyword);
 
     try {
       var value = await service.search(p);
@@ -68,7 +73,6 @@ class _SearchViewState extends State<SearchView> {
       // 若当前组件已不再组件树上，则直接返回
       if (!mounted) return;
 
-      updateSearchHistory(keyword);
       setState(() {
         if (clean) _searchItemList.clear();
         _searchItemList.addAll(value.data);
@@ -79,11 +83,15 @@ class _SearchViewState extends State<SearchView> {
       // 等这一帧布局完成后，再检查内容是否填满了屏幕
       // 本质就是在下一帧完成后执行回调函数
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkLoadMore());
-    } on DioException {
-      // 此处无需处理，因为 DIO 拦截器已经弹窗提示异常了
     } catch (e) {
       if (!mounted) return;
-      BotToast.showText(text: "搜索失败，请稍后重试");
+      // DIO 的异常不用提示，拦截器已经弹窗提示了
+      if (e is! DioException) BotToast.showText(text: "搜索失败，请稍后重试");
+      setState(() {
+        // 重新搜索失败：清空上一次关键词的结果；加载下一页失败：保留已有结果，点击底部重试
+        if (clean) _searchItemList.clear();
+        _loadFailed = true;
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -95,6 +103,7 @@ class _SearchViewState extends State<SearchView> {
 
   // 检查是否加载下一页，同时解决边界问题：当搜索结果不足一屏时，主动触发一次滚动事件去查询下一页数据来填充页面内容
   void _checkLoadMore() {
+    if (_loadFailed) return;  // 失败后（如触发风控）不自动重试，避免越请求越容易被拦
     if (!_scrollController.hasClients) return;  // ListView 还没显示出来时，没有滚动位置可以读取
     final position = _scrollController.position;
     if (position.pixels >= position.maxScrollExtent - 200) {
@@ -360,7 +369,16 @@ class _SearchViewState extends State<SearchView> {
             return SizedBox(
               height: 40,
               child: Center(
-                child: _loading ? const Text("加载中") : _hasMore ? const SizedBox() : const Text("到底了"),
+                child: _loading
+                    ? const Text("加载中")
+                    : _loadFailed
+                        ? TextButton(
+                            onPressed: () => _searchHandler(false),
+                            child: const Text("加载失败，点击重试"),
+                          )
+                        : _hasMore
+                            ? const SizedBox()
+                            : const Text("到底了"),
               ),
             );
           }
