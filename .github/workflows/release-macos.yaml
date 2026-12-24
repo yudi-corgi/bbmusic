@@ -10,6 +10,15 @@ on:
       tag:
         description: 'Version tag（留空则只打包，不上传到 Release）'
         required: false
+      runner:
+        description: '打包机：排队失败时换一种再试'
+        type: choice
+        default: macos-15-intel
+        options:
+          - macos-15-intel
+          - macos-26-intel
+          - macos-15
+          - macos-26
 
 # 上传 Release 需要写权限，仓库默认只给只读
 permissions:
@@ -23,7 +32,8 @@ env:
 jobs:
   main:
     name: Release MacOS App
-    runs-on: macos-latest
+    # 默认用 Intel 机型：arm64 机型（macos-latest）经常分配不到。两种机型打出的包都同时支持 Intel 和 Apple 芯片
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - name: 克隆仓库
         uses: actions/checkout@v4
@@ -35,6 +45,10 @@ jobs:
           flutter-version: 3.38.5
           cache: true
       - run: flutter build macos
+
+      # 应同时包含 x86_64 和 arm64，缺少任何一个就失败
+      - name: 检查支持的芯片
+        run: lipo build/macos/Build/Products/Release/bbmusic.app/Contents/MacOS/bbmusic -verify_arch x86_64 arm64
 
       - name: 安装 create-image
         uses: actions/checkout@v2
