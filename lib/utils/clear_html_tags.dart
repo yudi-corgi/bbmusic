@@ -2,6 +2,10 @@ String clearHtmlTags(String htmlText) {
   RegExp exp = RegExp(r"<[^>]*>", multiLine: true, caseSensitive: true);
   return htmlText
       .replaceAll(exp, '')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
       .replaceAll(RegExp(r'&nbsp;|&amp;'), ' ')
       .replaceAll(RegExp(r'】'), '-')
       .replaceAll('【', '');
