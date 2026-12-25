@@ -25,7 +25,8 @@ class BBMusicSource extends StreamAudioSource {
   late Uint8List _buffer;
   int _total = 0;
   int _received = 0;
-  String _contentType = 'video/mp4';
+  // 固定写 video/mp4，不用服务器返回的类型：B 站有的节点返回 application/octet-stream，macOS 会因为认不出格式而拒绝播放
+  static const _contentType = 'video/mp4';
   // 下载失败的原因
   Object? _error;
   // 下载有新进展（收到数据、失败）时发一次通知，叫醒等待中的读取器
@@ -59,7 +60,6 @@ class BBMusicSource extends StreamAudioSource {
         throw Exception('HTTP ${response.statusCode}');
       }
 
-      _contentType = response.headers['content-type'] ?? _contentType;
       final length = response.contentLength;
 
       // 总长度未知就没法边下边播，只能整首下载完再给播放器
@@ -162,7 +162,7 @@ class BBMusicSource extends StreamAudioSource {
           sourceLength: sourceLength,
           contentLength: (end ?? sourceLength) - (start ?? 0),
           offset: start,
-          contentType: "video/mp4",
+          contentType: _contentType,
           stream: file.openRead(start, end).asBroadcastStream(),
         );
       }
