@@ -4,6 +4,7 @@ import 'package:bbmusic/modules/music_order/edit_order.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/list_view.dart';
 import 'package:bbmusic/modules/setting/music_order_origin/model.dart';
 import 'package:bbmusic/modules/user_music_order/common.dart';
+import 'package:bbmusic/utils/cover_image.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -296,12 +297,20 @@ class _MusicOrderListItemViewState extends State<_MusicOrderListItemView> {
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: item.cover != null && item.cover!.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: item.cover!,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                    )
+                  ? isEmbeddedCover(item.cover!)
+                      ? Image.memory(
+                          embeddedCoverBytes(item.cover!),
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox(width: 40, height: 40),
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: item.cover!,
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                        )
                   : Container(
                       width: 40,
                       height: 40,

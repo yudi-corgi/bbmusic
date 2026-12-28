@@ -3,6 +3,7 @@ import 'package:bbmusic/modules/music_order/detail.dart';
 import 'package:bbmusic/modules/open_music_order/config_view.dart';
 import 'package:bbmusic/modules/open_music_order/model.dart';
 import 'package:bbmusic/origin_sdk/origin_types.dart';
+import 'package:bbmusic/utils/cover_image.dart';
 import 'package:bbmusic/utils/utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +52,21 @@ class _OpenMusicOrderListViewState extends State<OpenMusicOrderListView> {
 
   // 歌单封面
   Widget builderCover(MusicOrderItem item) {
+    // 分享出来的歌单文件里，封面可能是直接存在数据里的图片
+    if (isEmbeddedCover(item.cover ?? '')) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Image.memory(
+          embeddedCoverBytes(item.cover!),
+          width: double.infinity,
+          height: double.infinity,
+          fit: BoxFit.cover,
+          errorBuilder: (context, _, __) => Container(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          ),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(4),
       child: item.cover != null && item.cover!.isNotEmpty
