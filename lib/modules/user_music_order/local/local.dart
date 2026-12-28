@@ -44,6 +44,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
         id: item.id,
         name: item.name,
         desc: item.desc ?? '',
+        cover: item.cover ?? '',
         author: item.author ?? '',
         musicList: mList,
       ));
@@ -161,6 +162,7 @@ class UserMusicOrderForLocal implements UserMusicOrderOrigin {
       id: order.id,
       name: order.name,
       desc: order.desc ?? '',
+      cover: order.cover ?? '',
       author: order.author ?? '',
       musicList: list
           .map((l) => MusicItem(
